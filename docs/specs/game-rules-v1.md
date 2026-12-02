@@ -55,8 +55,9 @@ Where the assignment is silent, the team decided the rule below. Items marked
 - Move `{ direction }` in E, NE, NW, W, SW, SE. Traverse from the far edge; slide; each tile merges at
   most once per move. A move that changes nothing is invalid (`move.noChange`).
 - After a valid move: new tile at a random empty cell, 2 (p = 0.9) or 4 (p = 0.1). Start with 2 tiles.
-- Victory screen when 2048 appears, with "Keep playing" and "New game"; defeat when no direction
-  changes the board. **ASK** (1.4 says victory, 5.1 says endless).
+- When 2048 appears the rules emit `TargetReached` once (outcome stays `playing`); the UI shows the
+  victory screen with "Keep playing" and "New game". Defeat when no direction changes the board.
+  **ASK** (1.4 says victory, 5.1 says endless).
 - History `UndoHistory(1)`; the state holds the RNG snapshot so undo restores it.
 - Score per turn = sum of the merged values. Progress: high score.
 
