@@ -23,6 +23,4 @@ export interface ISession {
   token(): string | undefined;
 }
 
-export interface IClock {
-  now(): number;
-}
+export type { IClock } from '../../domain/time/IClock';

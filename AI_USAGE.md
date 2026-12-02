@@ -7,6 +7,8 @@ Required by section 7 of the assignment. Every team member logs their own signif
 | Tool | Model / version | Role in the workflow |
 | --- | --- | --- |
 | Claude (claude.ai projects / Claude Code) | Claude Opus | Project planning, repository scaffold, contract drafts, code review |
+| Claude (claude.ai, agent session) | Claude Opus 5.5 | Re-planning on 2026-12-01, engine v1 implementation, specs, GitHub issues |
+| ChatGPT | not identified | Alternative team plan (2026-11-26), compared against the Claude plan |
 
 ## Usage log
 
@@ -21,6 +23,8 @@ Required by section 7 of the assignment. Every team member logs their own signif
 
 | 2026-11-09 | Luis | Manual factory lifecycle and local fallback | Codex | "Haz lo que necesites para que funcione" | Dashboard power controls, graceful HTTP draining, managed Ollama lifecycle, local JSON gateway and daily-quota fallback | Typecheck and 81 factory tests passed; real local JSON inference verified; pending owner review | Paid cloud models remain rejected; no login service installed |
 | 2026-11-09 | Luis | Complete generic HexBoard (P2) | Codex | "Terminar HexBoard<TCell>" | Immutable board, hexagon/custom shapes, finite iterators, center-relative rotation and domain tests | Typecheck, test-name lint, architecture lint and 34 tests passed; pending owner review | Shape inputs are snapshotted; cell values remain shared and should be immutable |
+| 2026-12-01 | Luis | Reconcile three conflicting work splits and re-plan to 2026-12-14 | Claude Opus 5.5 | "Lo dividiste y tanto tú como ChatGPT me dieron dos cosas, hay discrepancia, necesito que tomes control… organiza bien, busca una aplicación… hazme un documento bien detallado" + assignment PDF and both plans | Single ownership table, 7-day schedule, GitHub Projects as board, frozen rules (scoring, Sort cascade, Merge target), issue set | Team to accept split at kickoff on 2026-12-02 | The two plans and REQUIREMENTS.md disagreed on who owned Sort, audio and local data; the AI checked the repos first and found the real progress was behind both plans |
+| 2026-12-01 | Luis | CORE-01/CORE-02 generic engine v1 | Claude Opus 5.5 | "Empecemos de una vez con lo que nos toca a nosotros" (engine contract from docs/specs/engine-v1.md) | `GameState<TCell>`, `IGameRules` with `TState extends GameState<TCell>`, `TurnTemplate` + `GameEngine`, history policies (Command), `SeededRandom` (mulberry32, cited), `IVariantFactory` with `VariantContext`, fake variant + 14 tests | Pending Luis review before merge | Jest could not be installed in the AI sandbox; tests were run with strict tsc and a minimal Jest-compatible runner (47/47). CI must confirm with real Jest |
 
 ## Critical evaluation
 
