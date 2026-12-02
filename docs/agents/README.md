@@ -10,14 +10,16 @@ live in one place; each tool only gets a thin pointer to them.
 | --- | --- | --- | --- | --- |
 | Geometry, board, engine core | `src/domain/{geometry,board,engine,commands,capabilities,pieces,scoring}` | @latmedina | P2, P3 | [`src/domain/AGENTS.md`](../../src/domain/AGENTS.md) |
 | Hexa Lines, Hexa Merge | `src/domain/variants/{hexa-lines,hexa-merge}` | @latmedina | P4 | [`src/domain/variants/AGENTS.md`](../../src/domain/variants/AGENTS.md) |
-| Hexa Fit, Hexa Sort | `src/domain/variants/{hexa-fit,hexa-sort}` | @Arnoldo182 | P5 | [`src/domain/variants/AGENTS.md`](../../src/domain/variants/AGENTS.md) |
-| Levels (JSON + builder) | `assets/levels`, `src/adapters/level-builder` | @Arnoldo182 | P6 | [`assets/levels/AGENTS.md`](../../assets/levels/AGENTS.md) |
+| Hexa Fit | `src/domain/variants/hexa-fit` | @Arnoldo182 | GAME-02 | [`src/domain/variants/AGENTS.md`](../../src/domain/variants/AGENTS.md) |
+| Hexa Sort | `src/domain/variants/hexa-sort` | @luisloaiza2 | GAME-03 | [`src/domain/variants/AGENTS.md`](../../src/domain/variants/AGENTS.md) |
+| Levels (JSON + builder) | `assets/levels/hexa-fit`, `assets/levels/hexa-sort` | Fit: @Arnoldo182 · Sort: @luisloaiza2 | LEVEL-01/02 | [`assets/levels/AGENTS.md`](../../assets/levels/AGENTS.md) |
 | Use cases and aspects (AOP) | `src/application` | @latmedina | P7 | [`src/application/AGENTS.md`](../../src/application/AGENTS.md) |
 | ViewModels, presenters, mappers, repositories | `src/adapters` | shared (see CODEOWNERS) | P8 | [`src/adapters/AGENTS.md`](../../src/adapters/AGENTS.md) |
-| Screens and board renderer | `src/ui` | @latmedina (game screen, `BoardRenderer`), @Arnoldo182 (level select, victory, defeat) | P8 | [`src/ui/AGENTS.md`](../../src/ui/AGENTS.md) |
-| Storage, HTTP, audio, i18n | `src/infrastructure` | @luisloaiza2 (i18n: @Arnoldo182) | P8 | [`src/infrastructure/AGENTS.md`](../../src/infrastructure/AGENTS.md) |
+| Screens and board renderer | `src/ui` | @Arnoldo182 (all screens, `BoardRenderer`, gestures); render contract: `docs/specs/render-contract-v1.md` | UI-01…05 | [`src/ui/AGENTS.md`](../../src/ui/AGENTS.md) |
+| Storage, HTTP, audio, i18n | `src/infrastructure` | storage/http: @luisloaiza2 · audio: @latmedina · i18n: @Arnoldo182 | DATA-01, SYNC-01, AUD-01, UI-01 | [`src/infrastructure/AGENTS.md`](../../src/infrastructure/AGENTS.md) |
 | Tests | `test` | everyone (their own module) | all | [`test/AGENTS.md`](../../test/AGENTS.md) |
-| CI, Pact consumer, release | `.github`, `test/contract` | @luisloaiza2 | P10 | root `AGENTS.md` |
+| CI, release | `.github` | @latmedina | REL-01/02 |
+| Pact consumer | `test/contract` | @luisloaiza2 | API-05 | root `AGENTS.md` |
 
 Ownership is enforced for reviews by [`.github/CODEOWNERS`](../../.github/CODEOWNERS).
 

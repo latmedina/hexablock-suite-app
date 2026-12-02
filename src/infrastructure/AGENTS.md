@@ -1,4 +1,4 @@
-# Module: infrastructure — owner @luisloaiza2 (i18n: @Arnoldo182)
+# Module: infrastructure — storage/http @luisloaiza2 · audio @latmedina · i18n @Arnoldo182
 
 Layer 4. Also read the root `AGENTS.md`.
 
