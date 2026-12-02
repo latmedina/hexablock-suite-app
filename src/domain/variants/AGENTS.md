@@ -1,4 +1,4 @@
-# Module: variants — owners @latmedina (hexa-lines, hexa-merge), @Arnoldo182 (hexa-fit, hexa-sort)
+# Module: variants — owners @latmedina (hexa-lines, hexa-merge), @Arnoldo182 (hexa-fit), @luisloaiza2 (hexa-sort)
 
 Layer 1. Also read the root `AGENTS.md` and `src/domain/AGENTS.md` (hex conventions).
 
@@ -16,7 +16,8 @@ Each `variants/<game-id>/` contains only:
 1. Never import another variant; never edit `engine/`, `board/` or `geometry/` to make a variant work.
    If the engine is missing something, stop and ask @latmedina.
 2. Opt into capabilities by implementing them (`IUndoable`, `ITimed`, `IRandomSeeded`, `IMergeable`);
-   Hexa Lines does not implement `IUndoable`.
+   Hexa Lines does not implement `IUndoable`. Undo comes from the history policy the factory injects.
+   Reference implementation of a whole variant: `variants/hexa-lines/`.
 3. Randomness only through the injected seeded source, so tests are deterministic.
 4. Each variant has its own tests in `test/unit/<game-id>/` covering its resolution rule
    (lines on 3 axes, exact cover, cascade transfer, merge on collision) and its end condition.

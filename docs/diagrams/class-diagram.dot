@@ -1,0 +1,90 @@
+// HexaBlock Suite — class diagram (editable source). Render: dot -Tpng -Gdpi=180 class-diagram.dot -o class-diagram.png
+// Colours = Clean Architecture layer. «stereotype» = design pattern. <T> = generic parameters (UML template).
+digraph classes {
+  graph [rankdir=BT, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.55, pad=0.3, splines=true,
+         label="HexaBlock Suite — main classes, generic parameters and patterns\nblue: domain (layer 1) · green: application (2) · orange: adapters (3) · grey: frameworks/composition (4)", labelloc=t];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=8, color="#555555"];
+
+  subgraph cluster_domain {
+    label="Layer 1 · Domain"; style="rounded,filled"; fillcolor="#eef4ff"; color="#2563eb"; fontcolor="#1d4ed8";
+    IHexBoard   [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface» Iterator</i></td></tr><tr><td><b>IHexBoard&lt;TCell&gt;</b></td></tr><tr><td align="left">get · with · line(axis) · ray · ring</td></tr></table>>];
+    HexBoard    [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>HexBoard&lt;TCell&gt;</b></td></tr><tr><td align="left">immutable, any IBoardShape</td></tr></table>>];
+    IBoardShape [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface»</i></td></tr><tr><td><b>IBoardShape</b></td></tr><tr><td align="left">HexagonShape · CustomShape</td></tr></table>>];
+    GameState   [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface»</i></td></tr><tr><td><b>GameState&lt;TCell&gt;</b></td></tr><tr><td align="left">board: IHexBoard&lt;TCell&gt; · score · outcome</td></tr></table>>];
+    IGameRules  [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface» Strategy</i></td></tr><tr><td><b>IGameRules&lt;TCell, TMove, TState extends GameState&lt;TCell&gt;&gt;</b></td></tr><tr><td align="left">validate · apply · resolve · outcome</td></tr></table>>];
+    TurnTemplate[label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«abstract» Template Method</i></td></tr><tr><td><b>TurnTemplate&lt;TMove, TState&gt;</b></td></tr><tr><td align="left">play(): validate→apply→resolve→score→evaluate→notify</td></tr></table>>];
+    GameEngine  [label=<<table border="2" cellborder="0" bgcolor="white" color="#2563eb"><tr><td><i>Observer subject</i></td></tr><tr><td><b>GameEngine&lt;TCell, TMove, TState&gt;</b></td></tr><tr><td align="left">play · capabilities · subscribe</td></tr></table>>];
+    IScoring    [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface» Strategy</i></td></tr><tr><td><b>IScoringPolicy&lt;TState&gt;</b></td></tr></table>>];
+    IHistory    [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface» Command + Prototype</i></td></tr><tr><td><b>IHistoryPolicy&lt;TState&gt;</b></td></tr><tr><td align="left">NoHistory · UndoHistory(n) · UndoRedoHistory</td></tr></table>>];
+    IFactory    [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface» Abstract Factory</i></td></tr><tr><td><b>IVariantFactory&lt;TCell, TMove, TState&gt;</b></td></tr><tr><td align="left">createEngine(VariantContext) · progress</td></tr></table>>];
+    IMergeable  [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface» capability</i></td></tr><tr><td><b>IMergeable&lt;T extends IMergeable&lt;T&gt;&gt;</b></td></tr></table>>];
+    Random      [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>SeededRandom</b> : IRandom</td></tr><tr><td align="left">mulberry32 · snapshot/restore</td></tr></table>>];
+
+    subgraph cluster_lines { label="hexa-lines · TCell = Color"; style="rounded"; color="#93c5fd";
+      LinesRules [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>HexaLinesRules</b></td></tr><tr><td align="left">IGameRules&lt;Color, LinesMove, LinesState&gt;</td></tr></table>>];
+      LinesFactory [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>HexaLinesFactory</b></td></tr><tr><td align="left">+ LineClearScoring · NoHistory</td></tr></table>>];
+    }
+    subgraph cluster_merge { label="hexa-merge · TCell = Tile"; style="rounded"; color="#93c5fd";
+      Tile [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>Tile</b> (wraps int)</td></tr></table>>];
+      Slide [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>SlideMerge&lt;T extends IMergeable&lt;T&gt;&gt;</b></td></tr></table>>];
+      MergeFactory [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>HexaMergeFactory</b></td></tr><tr><td align="left">HexaMergeRules · MergeScoring · UndoHistory(1)</td></tr></table>>];
+    }
+    subgraph cluster_fit { label="hexa-fit · TCell = PieceId (GAME-02)"; style="rounded,dashed"; color="#16a34a";
+      FitFactory [label=<<table border="1" cellborder="0" bgcolor="white" style="dashed"><tr><td><b>HexaFitFactory</b></td></tr><tr><td align="left">UndoRedoHistory · Composite pieces</td></tr></table>>];
+    }
+    subgraph cluster_sort { label="hexa-sort · TCell = ColorStack (GAME-03)"; style="rounded,dashed"; color="#ea580c";
+      SortFactory [label=<<table border="1" cellborder="0" bgcolor="white" style="dashed"><tr><td><b>HexaSortFactory</b></td></tr><tr><td align="left">cascade · NoHistory</td></tr></table>>];
+    }
+  }
+
+  subgraph cluster_app {
+    label="Layer 2 · Application (ports + generic use cases)"; style="rounded,filled"; fillcolor="#ecfdf3"; color="#16a34a"; fontcolor="#15803d";
+    IUseCase  [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface»</i></td></tr><tr><td><b>IUseCase&lt;TIn, TOut&gt;</b></td></tr></table>>];
+    UseCases  [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>StartGame · ApplyMove · UndoMove · RedoMove</b></td></tr><tr><td align="left">one per action, never one per game</td></tr></table>>];
+    Aspects   [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«Decorator» AOP</i></td></tr><tr><td><b>Logging · Profiling · Retry</b>UseCaseDecorator</td></tr></table>>];
+    Ports     [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«ports»</i></td></tr><tr><td align="left">IVariantCatalog · IGameSessions · IProgressRepository<br/>ILogger · IClock · IMetrics · IAudioPlayer</td></tr></table>>];
+  }
+
+  subgraph cluster_adapters {
+    label="Layer 3 · Adapters"; style="rounded,filled"; fillcolor="#fff4ed"; color="#ea580c"; fontcolor="#c2410c";
+    Presenter [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«interface» Strategy</i></td></tr><tr><td><b>ICellPresenter&lt;TCell&gt;</b> → CellVisual</td></tr></table>>];
+    Sessions  [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>InMemoryGameSessions</b></td></tr></table>>];
+    Audio     [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><i>«Facade» · Observer</i></td></tr><tr><td><b>AudioFacade · GameAudioObserver</b></td></tr></table>>];
+  }
+
+  subgraph cluster_outer {
+    label="Layer 4 · Frameworks and composition root"; style="rounded,filled"; fillcolor="#f3f4f6"; color="#6b7280"; fontcolor="#374151";
+    Registry  [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>VariantRegistry</b> : IVariantCatalog</td></tr><tr><td align="left">register(factory) — one line per game</td></tr></table>>];
+    Renderer  [label=<<table border="1" cellborder="0" bgcolor="white"><tr><td><b>BoardRenderer</b> (React Native, UI-02)</td></tr></table>>];
+  }
+
+  HexBoard -> IHexBoard [arrowhead=empty, style=dashed, label="implements"];
+  IHexBoard -> IBoardShape [arrowhead=vee, label="shape"];
+  GameState -> IHexBoard [arrowhead=diamond, dir=back, label="board"];
+  GameEngine -> TurnTemplate [arrowhead=empty, label="extends"];
+  GameEngine -> IGameRules [arrowhead=vee, label="rules"];
+  GameEngine -> IScoring [arrowhead=vee, label="scoring"];
+  GameEngine -> IHistory [arrowhead=vee, label="history"];
+  IGameRules -> GameState [arrowhead=vee, style=dotted, label="TState extends"];
+  LinesRules -> IGameRules [arrowhead=empty, style=dashed];
+  LinesFactory -> IFactory [arrowhead=empty, style=dashed];
+  LinesRules -> Random [arrowhead=vee, style=dotted];
+  Tile -> IMergeable [arrowhead=empty, style=dashed];
+  Slide -> IMergeable [arrowhead=vee, style=dotted, label="T bound"];
+  MergeFactory -> IFactory [arrowhead=empty, style=dashed];
+  MergeFactory -> Slide [arrowhead=vee, style=dotted];
+  FitFactory -> IFactory [arrowhead=empty, style=dashed];
+  SortFactory -> IFactory [arrowhead=empty, style=dashed];
+  IFactory -> GameEngine [arrowhead=vee, label="creates"];
+  UseCases -> IUseCase [arrowhead=empty, style=dashed];
+  Aspects -> IUseCase [arrowhead=empty, style=dashed, label="wraps"];
+  UseCases -> Ports [arrowhead=vee];
+  UseCases -> GameEngine [arrowhead=vee, style=dotted, label="AnyEngine"];
+  Registry -> Ports [arrowhead=empty, style=dashed, label="IVariantCatalog"];
+  Registry -> IFactory [arrowhead=vee];
+  Sessions -> Ports [arrowhead=empty, style=dashed];
+  Audio -> Ports [arrowhead=vee];
+  Presenter -> GameState [arrowhead=vee, style=dotted];
+  Renderer -> Presenter [arrowhead=vee, label="BoardViewModel"];
+}

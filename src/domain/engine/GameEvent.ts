@@ -11,6 +11,8 @@ export type GameEvent =
   | { readonly type: 'StackMerged'; readonly color: string; readonly size: number }
   | { readonly type: 'StackCleared'; readonly color: string; readonly size: number }
   | { readonly type: 'TileMerged'; readonly value: number }
+  /** Hexa Merge reached its target tile: the UI shows the victory screen with "keep playing". */
+  | { readonly type: 'TargetReached'; readonly value: number }
   | { readonly type: 'PieceRotated' }
   | { readonly type: 'ScoreChanged'; readonly score: number; readonly points: number }
   | { readonly type: 'Victory' }
