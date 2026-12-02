@@ -2,6 +2,7 @@ import type { LevelDefinition, VariantContext } from '../../../../src/domain/IVa
 import { GameEngine } from '../../../../src/domain/engine/GameEngine';
 import type { GameEvent } from '../../../../src/domain/engine/GameEvent';
 import { NoHistory } from '../../../../src/domain/history/histories';
+import type { IPieceSource } from '../../../../src/domain/pieces/IPieceSource';
 import { SeededRandom } from '../../../../src/domain/random/SeededRandom';
 import {
   appendRun,
@@ -24,12 +25,39 @@ const repeat = (color: Color, count: number): ColorStack =>
 
 const dummyClock = { now: () => 0 };
 
+class ScriptedStackSource implements IPieceSource<ColorStack> {
+  private readonly queue: ColorStack[];
+
+  constructor(stacks: readonly ColorStack[]) {
+    this.queue = [...stacks];
+  }
+
+  next(): ColorStack {
+    const stack = this.queue.shift();
+    if (stack === undefined) {
+      throw new Error('ScriptedStackSource exhausted.');
+    }
+    return stack;
+  }
+
+  peek(count: number): readonly ColorStack[] {
+    return this.queue.slice(0, Math.max(0, count));
+  }
+
+  hasNext(): boolean {
+    return this.queue.length > 0;
+  }
+}
+
 function createScriptedEngine(
   spec: Partial<HexaSortSpec>,
   scriptedStacks: readonly ColorStack[],
 ) {
   return new GameEngine(
-    new HexaSortRules({ spec, scriptedStacks }),
+    new HexaSortRules({
+      spec,
+      stackSource: new ScriptedStackSource(scriptedStacks),
+    }),
     new SortScoring(),
     new NoHistory<HexaSortState>(),
   );

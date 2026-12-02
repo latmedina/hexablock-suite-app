@@ -12,6 +12,7 @@ import type {
   Resolution,
 } from '../../engine/IGameRules';
 import { toKey, type HexCoord } from '../../geometry/HexCoord';
+import type { IPieceSource } from '../../pieces/IPieceSource';
 import { SeededRandom } from '../../random/SeededRandom';
 import {
   appendRun,
@@ -35,7 +36,8 @@ import { drawRandomStack } from './StackTraySource';
 export interface HexaSortRulesOptions {
   readonly spec?: Partial<HexaSortSpec>;
   readonly seed?: number;
-  readonly scriptedStacks?: readonly ColorStack[];
+  /** Optional injected stack source (defaults to SeededRandom via drawRandomStack). */
+  readonly stackSource?: IPieceSource<ColorStack>;
 }
 
 function buildShape(radius: number, blocked: readonly HexCoord[]): IBoardShape {
@@ -65,7 +67,7 @@ export class HexaSortRules
 {
   private readonly spec: HexaSortSpec;
   private readonly shape: IBoardShape;
-  private readonly scriptedStacks?: readonly ColorStack[];
+  private readonly stackSource?: IPieceSource<ColorStack>;
 
   constructor(options: HexaSortRulesOptions = {}) {
     const partial = options.spec ?? {};
@@ -88,7 +90,7 @@ export class HexaSortRules
 
     this.spec = { radius, colors, goals, seed, blocked, initialStacks };
     this.shape = buildShape(radius, blocked);
-    this.scriptedStacks = options.scriptedStacks;
+    this.stackSource = options.stackSource;
   }
 
   initialState(): HexaSortState {
@@ -103,10 +105,7 @@ export class HexaSortRules
     }
 
     const rng = new SeededRandom(this.spec.seed);
-    const { stack: offered, restQueue } = this.drawNext(
-      rng,
-      this.scriptedStacks,
-    );
+    const offered = this.drawNext(rng);
 
     return {
       board,
@@ -117,7 +116,6 @@ export class HexaSortRules
       targetGoals: this.spec.goals,
       lastPlaced: null,
       rngState: rng.snapshot(),
-      ...(restQueue !== undefined ? { scriptedQueue: restQueue } : {}),
     };
   }
 
@@ -136,10 +134,7 @@ export class HexaSortRules
     const rng = new SeededRandom(0);
     rng.restore(state.rngState);
 
-    const { stack: nextOffered, restQueue } = this.drawNext(
-      rng,
-      state.scriptedQueue,
-    );
+    const nextOffered = this.drawNext(rng);
 
     return {
       ...state,
@@ -147,7 +142,6 @@ export class HexaSortRules
       offered: nextOffered,
       lastPlaced: move.at,
       rngState: rng.snapshot(),
-      ...(restQueue !== undefined ? { scriptedQueue: restQueue } : {}),
     };
   }
 
@@ -256,23 +250,10 @@ export class HexaSortRules
     return 'defeat';
   }
 
-  private drawNext(
-    rng: SeededRandom,
-    scriptedQueue: readonly ColorStack[] | undefined,
-  ): {
-    readonly stack: ColorStack;
-    readonly restQueue: readonly ColorStack[] | undefined;
-  } {
-    if (scriptedQueue !== undefined && scriptedQueue.length > 0) {
-      const [first, ...rest] = scriptedQueue;
-      return {
-        stack: createColorStack(first!),
-        restQueue: rest,
-      };
+  private drawNext(rng: SeededRandom): ColorStack {
+    if (this.stackSource !== undefined && this.stackSource.hasNext()) {
+      return createColorStack(this.stackSource.next());
     }
-    return {
-      stack: drawRandomStack(this.spec.colors, rng),
-      restQueue: scriptedQueue,
-    };
+    return drawRandomStack(this.spec.colors, rng);
   }
 }

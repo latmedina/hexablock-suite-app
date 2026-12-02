@@ -37,8 +37,6 @@ export interface HexaSortState extends GameState<ColorStack> {
   readonly lastPlaced: HexCoord | null;
   /** Snapshot of SeededRandom state after drawing `offered`. */
   readonly rngState: number;
-  /** Optional deterministic queue used by scripted unit tests. */
-  readonly scriptedQueue?: readonly ColorStack[];
 }
 
 export const DEFAULT_SORT_RADIUS = 2;
