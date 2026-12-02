@@ -1,25 +1,30 @@
-# Review ownership per module. See docs/agents/README.md for the module map.
+# Review ownership per module (plan of 2026-12-01, see GitHub issues).
 # Later rules win over earlier ones.
 
-*                                   @latmedina
+*                                      @latmedina
 
-# I1 — engine and architecture
-/src/domain/                        @latmedina
-/src/application/                   @latmedina
-/src/main/                          @latmedina
-/docs/EXTENSIBILITY.md              @latmedina
+# Luis Torres — engine, Lines, Merge, use cases, AOP, audio, composition, release
+/src/domain/                           @latmedina
+/src/application/                      @latmedina
+/src/main/                             @latmedina
+/src/infrastructure/audio/             @latmedina
+/docs/EXTENSIBILITY.md                 @latmedina
 
-# I2 — level-based variants and content
-/src/domain/variants/hexa-fit/      @Arnoldo182
-/src/domain/variants/hexa-sort/     @Arnoldo182
-/assets/levels/                     @Arnoldo182
-/src/adapters/level-builder/        @Arnoldo182
-/src/infrastructure/i18n/           @Arnoldo182
+# Adley — common UI, renderer, gestures, Hexa Fit, i18n
+/src/ui/                               @Arnoldo182
+/src/adapters/presenters/              @Arnoldo182 @latmedina
+/src/adapters/viewmodels/              @Arnoldo182
+/src/domain/variants/hexa-fit/         @Arnoldo182
+/assets/levels/hexa-fit/               @Arnoldo182
+/src/infrastructure/i18n/              @Arnoldo182
+/test/ui/                              @Arnoldo182
 
-# I3 — integration, persistence, audio, CI
-/src/infrastructure/storage/        @luisloaiza2
-/src/infrastructure/http/           @luisloaiza2
-/src/infrastructure/audio/          @luisloaiza2
-/src/adapters/repositories/         @luisloaiza2
-/test/contract/                     @luisloaiza2
-/.github/                           @luisloaiza2 @latmedina
+# Luis Loaiza — Hexa Sort, local data, HTTP client, sync, contract tests
+/src/domain/variants/hexa-sort/        @luisloaiza2
+/assets/levels/hexa-sort/              @luisloaiza2
+/src/infrastructure/storage/           @luisloaiza2
+/src/infrastructure/http/              @luisloaiza2
+/src/adapters/repositories/            @luisloaiza2
+/test/contract/                        @luisloaiza2
+
+/.github/                              @latmedina

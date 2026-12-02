@@ -10,7 +10,7 @@ Status: `todo` · `doing` · `done`
 | # | Requirement (assignment section) | Package | Owner | Status |
 | --- | --- | --- | --- | --- |
 | RF01 | Home with suite name, settings and selector of the 4 games (5.1) | UI-01 | @Arnoldo182 | todo |
-| RF02 | Level select for Hexa Fit and Hexa Sort with progress and locked levels (5.1) | P8 | @Arnoldo182 | todo |
+| RF02 | Level select for Hexa Fit and Hexa Sort with progress and locked levels (5.1) | UI-01 | @Arnoldo182 | todo |
 | RF03 | Generic engine shared by the 4 variants (3.1, 5.1) | CORE-02 | @latmedina | doing (engine + tests in PR) |
 | RF04 | Hexa Lines playable, endless, high score (1.1) | P4 | @latmedina | todo |
 | RF05 | Hexa Merge playable, endless, seeded RNG, undo 1 move (1.4) | P4 | @latmedina | todo |

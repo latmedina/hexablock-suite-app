@@ -1,4 +1,4 @@
-# Levels — owner @Arnoldo182
+# Levels — owners: hexa-fit @Arnoldo182 · hexa-sort @luisloaiza2
 
 Also read the root `AGENTS.md` and `src/domain/variants/AGENTS.md`.
 
