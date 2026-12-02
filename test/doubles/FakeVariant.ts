@@ -6,6 +6,10 @@ import type { IGameRules, Resolution } from '../../src/domain/engine/IGameRules'
 import type { HexCoord } from '../../src/domain/geometry/HexCoord';
 import type { IScoringPolicy } from '../../src/domain/scoring/IScoringPolicy';
 import type { FakeCell } from './FakeCell';
+import { GameEngine } from '../../src/domain/engine/GameEngine';
+import { NoHistory, type IHistoryPolicy } from '../../src/domain/history';
+import type { GameId, IVariantFactory, VariantContext } from '../../src/domain/IVariantFactory';
+import type { IProgressModel } from '../../src/domain/scoring/IProgressModel';
 
 /**
  * A variant that exists only in tests. It proves the engine depends on no concrete game:
@@ -56,5 +60,23 @@ export class FakeScoring implements IScoringPolicy<FakeState> {
   score(_previous: FakeState, _next: FakeState, events: readonly GameEvent[]): number {
     const cleared = events.reduce((sum, e) => (e.type === 'LineCleared' ? sum + e.cells : sum), 0);
     return 1 + cleared * 10;
+  }
+}
+
+/** Abstract Factory of the fake variant: proves a game plugs in without touching the engine. */
+export class FakeFactory implements IVariantFactory<FakeCell, FakeMove, FakeState> {
+  readonly progress: IProgressModel = {
+    record: (current, result) => (current === undefined || result.score > current.score ? result : current),
+    isUnlocked: () => true,
+  };
+
+  constructor(
+    readonly gameId: GameId = 'fake-game',
+    private readonly history: () => IHistoryPolicy<FakeState> = () => new NoHistory<FakeState>(),
+    private readonly target = 100,
+  ) {}
+
+  createEngine(_context: VariantContext): GameEngine<FakeCell, FakeMove, FakeState> {
+    return new GameEngine(new FakeRules(this.target), new FakeScoring(), this.history());
   }
 }
