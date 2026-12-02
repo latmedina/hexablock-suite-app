@@ -26,8 +26,8 @@ Variant folders have their own rules in `variants/AGENTS.md`.
 - Rotation by 60° on cube coords: clockwise `(q, r, s) -> (-r, -s, -q)`.
 - Details and acceptance tests: `docs/specs/P2-hex-geometry.md`.
 
-## Does not exist yet
+## What exists (2026-12-02)
 
-Only draft interfaces exist (`HexCoord`, `IHexBoard`, `IGameRules`, `IGameEngine`, `IPieceSource`,
-`IScoringPolicy`, `IProgressModel`, `IMoveCommand`, capabilities). There is no implementation of any
-of them yet. Do not assume methods that are not in those files.
+Implemented and tested: geometry, `HexBoard`/shapes, `GameEngine` + `TurnTemplate`, history policies,
+`SeededRandom`, `IVariantFactory`/`LevelDefinition`, progress models (`scoring/progress.ts`) and the
+Hexa Lines variant. Contracts: `docs/specs/engine-v1.md`, `docs/specs/game-rules-v1.md`.
