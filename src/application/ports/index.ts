@@ -58,3 +58,5 @@ export interface IGameSessions {
 export interface IIdGenerator {
   next(): string;
 }
+
+export type * from './api';
