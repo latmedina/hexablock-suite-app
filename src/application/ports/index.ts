@@ -59,4 +59,5 @@ export interface IIdGenerator {
   next(): string;
 }
 
+export type * from './api';
 export type { IKeyValueStorage } from './storage';
