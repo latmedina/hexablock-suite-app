@@ -1,13 +1,23 @@
+import { LinesCellPresenter } from '../adapters/presenters/LinesCellPresenter';
+import { MergeCellPresenter } from '../adapters/presenters/MergeCellPresenter';
+import { PresenterRegistry } from '../adapters/presenters/PresenterRegistry';
+import { HexaLinesFactory } from '../domain/variants/hexa-lines/HexaLinesFactory';
+import { HexaMergeFactory } from '../domain/variants/hexa-merge/HexaMergeFactory';
 import { VariantRegistry } from './VariantRegistry';
 
 /**
- * THE place where games are plugged in. One line per variant, added by its owner:
+ * THE place where games are plugged in: one factory line and one presenter line per game.
+ * Adding a 5th game touches this file only (docs/EXTENSIBILITY.md).
  *
- *   .register(new HexaLinesFactory())   // GAME-01, @latmedina
- *   .register(new HexaFitFactory())     // GAME-02, @Arnoldo182
- *   .register(new HexaSortFactory())    // GAME-03, @luisloaiza2
- *   .register(new HexaMergeFactory())   // GAME-04, @latmedina
- *
- * Their cell presenters and gesture adapters are registered next to them when the UI needs them.
+ *   hexa-fit   → GAME-02, @Arnoldo182   (add when its PR merges)
+ *   hexa-sort  → GAME-03, @luisloaiza2  (add when its PR merges)
  */
-export const createVariantRegistry = (): VariantRegistry => new VariantRegistry();
+export const createVariantRegistry = (): VariantRegistry =>
+  new VariantRegistry()
+    .register(new HexaLinesFactory())
+    .register(new HexaMergeFactory());
+
+export const createPresenterRegistry = (): PresenterRegistry =>
+  new PresenterRegistry()
+    .register('hexa-lines', new LinesCellPresenter())
+    .register('hexa-merge', new MergeCellPresenter());
