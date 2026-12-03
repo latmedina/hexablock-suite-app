@@ -29,7 +29,9 @@ enforced in CI by dependency-cruiser (`npm run lint:arch`).
 | Frameworks & drivers | `src/infrastructure`, `src/ui` |
 | Composition root | `src/main` |
 
-TODO: embed `docs/diagrams/clean-architecture.png`.
+![Clean Architecture Diagram](docs/diagrams/clean-architecture.png)
+
+Editable source: [docs/diagrams/clean-architecture.drawio](docs/diagrams/clean-architecture.drawio).
 
 ## Generic Engine
 
