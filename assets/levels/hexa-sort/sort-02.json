@@ -1,0 +1,18 @@
+{
+  "gameId": "hexa-sort",
+  "levelId": "sort-02",
+  "order": 2,
+  "version": 1,
+  "spec": {
+    "radius": 2,
+    "colors": ["red", "blue"],
+    "goals": 2,
+    "seed": 1102,
+    "blocked": [],
+    "initialStacks": [
+      { "at": { "q": 1, "r": 0 }, "tiles": ["blue", "blue", "red", "red", "red"] },
+      { "at": { "q": -1, "r": 0 }, "tiles": ["red", "red", "blue", "blue", "blue"] },
+      { "at": { "q": 0, "r": 1 }, "tiles": ["red", "red", "red"] }
+    ]
+  }
+}
