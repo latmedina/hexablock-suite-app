@@ -1,0 +1,26 @@
+{
+  "gameId": "hexa-sort",
+  "levelId": "sort-10",
+  "order": 10,
+  "version": 1,
+  "spec": {
+    "radius": 2,
+    "colors": ["red", "blue", "green", "yellow", "purple", "orange"],
+    "goals": 6,
+    "seed": 1110,
+    "blocked": [
+      { "q": 0, "r": 0 },
+      { "q": 2, "r": -2 },
+      { "q": -2, "r": 2 },
+      { "q": 0, "r": 2 }
+    ],
+    "initialStacks": [
+      { "at": { "q": 1, "r": 0 }, "tiles": ["orange", "orange", "red", "red", "red", "red", "red"] },
+      { "at": { "q": -1, "r": 0 }, "tiles": ["red", "red", "blue", "blue", "blue", "blue", "blue"] },
+      { "at": { "q": 0, "r": -1 }, "tiles": ["blue", "blue", "green", "green", "green", "green", "green"] },
+      { "at": { "q": 0, "r": 1 }, "tiles": ["green", "green", "yellow", "yellow", "yellow", "yellow", "yellow"] },
+      { "at": { "q": 1, "r": -1 }, "tiles": ["yellow", "yellow", "purple", "purple", "purple", "purple", "purple"] },
+      { "at": { "q": -1, "r": 1 }, "tiles": ["purple", "purple", "orange", "orange", "orange", "orange", "orange"] }
+    ]
+  }
+}

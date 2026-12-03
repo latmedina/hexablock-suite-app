@@ -4,9 +4,9 @@ import { NoHistory } from '../../history/histories';
 import type { IProgressModel } from '../../scoring/IProgressModel';
 import { LevelProgress } from '../../scoring/progress';
 import type { ColorStack } from './ColorStack';
-import { HexaSortLevelBuilder } from './HexaSortLevelBuilder';
 import { HexaSortRules } from './HexaSortRules';
 import type { HexaSortMove, HexaSortState } from './HexaSortTypes';
+import { SortLevelBuilder } from './SortLevelBuilder';
 import { SortScoring } from './SortScoring';
 
 /**
@@ -20,7 +20,7 @@ export class HexaSortFactory
   readonly gameId = 'hexa-sort';
   readonly progress: IProgressModel = new LevelProgress();
 
-  private readonly levelBuilder = new HexaSortLevelBuilder();
+  private readonly levelBuilder = new SortLevelBuilder();
 
   createEngine(
     context: VariantContext,
