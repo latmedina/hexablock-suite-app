@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#1f2933', alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.35 },
   buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(244,246,250,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
+  overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(244,246,250,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
   title: { fontSize: 30, fontWeight: '800', color: '#1f2933', textAlign: 'center' },
   subtitle: { fontSize: 18, color: '#3e4651' },
 });
