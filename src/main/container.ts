@@ -1,3 +1,4 @@
+import { GameSessionViewModel } from '../adapters/viewmodels/GameSessionViewModel';
 import { InMemoryGameSessions } from '../adapters/repositories/InMemoryGameSessions';
 import type { IClock, IIdGenerator, ILogger, IVariantCatalog } from '../application/ports';
 import type { IDelay } from '../application/ports/aspects';
@@ -11,7 +12,7 @@ import { ConsoleLogger } from '../infrastructure/logging/ConsoleLogger';
 import { InMemoryMetrics } from '../infrastructure/metrics/InMemoryMetrics';
 import { SystemClock } from '../infrastructure/time/SystemClock';
 import { realDelay, traced, type AspectDeps } from './aspects';
-import { createPresenterRegistry, createVariantRegistry } from './variants';
+import { createInputRegistry, createPresenterRegistry, createVariantRegistry } from './variants';
 
 /**
  * Composition root: the only place that knows concrete classes. The aspects (AOP-01) wrap the use
@@ -34,14 +35,23 @@ export const createContainer = (options: ContainerOptions = {}) => {
   const metrics = new InMemoryMetrics();
   const deps: AspectDeps = { logger: options.logger ?? new ConsoleLogger(), clock, metrics, delay: options.delay ?? realDelay };
 
-  return {
-    catalog,
-    presenters: createPresenterRegistry(),
-    metrics,
+  const presenters = createPresenterRegistry();
+  const inputs = createInputRegistry();
+  const game = {
     startGame: traced(new StartGameUseCase(catalog, sessions, clock, ids), 'StartGame', deps),
     applyMove: traced(new ApplyMoveUseCase(sessions), 'ApplyMove', deps),
     undoMove: traced(new UndoMoveUseCase(sessions), 'UndoMove', deps),
     redoMove: traced(new RedoMoveUseCase(sessions), 'RedoMove', deps),
+  };
+
+  return {
+    catalog,
+    presenters,
+    inputs,
+    metrics,
+    ...game,
+    /** One ViewModel per open game screen (UI-04). */
+    createGameSession: () => new GameSessionViewModel(game, presenters, inputs),
   };
 };
 
