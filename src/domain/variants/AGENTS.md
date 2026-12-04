@@ -19,7 +19,7 @@ Each `variants/<game-id>/` contains only:
    Hexa Lines does not implement `IUndoable`. Undo comes from the history policy the factory injects.
    Reference implementation of a whole variant: `variants/hexa-lines/`.
 3. Randomness only through the injected seeded source, so tests are deterministic.
-4. Each variant has its own tests in `test/unit/<game-id>/` covering its resolution rule
+4. Each variant has its own tests in `test/unit/variants/<game-id>/` (Lines and Merge predate this and live in `test/unit/<game-id>/`) covering its resolution rule
    (lines on 3 axes, exact cover, cascade transfer, merge on collision) and its end condition.
 
 ## Game rules summary (from the assignment)
