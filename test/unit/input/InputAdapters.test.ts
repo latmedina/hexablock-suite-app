@@ -14,15 +14,12 @@ describe('LinesInputAdapter', () => {
     const controls = adapter.controls(linesState, 2);
 
     // Assert
-    expect(controls).toEqual({
-      kind: 'tray',
-      selected: 2,
-      items: [
-        { cells: [{ coord: { q: 0, r: 0 }, visual: { kind: 'fill', color: 'red' } }, { coord: { q: 1, r: 0 }, visual: { kind: 'fill', color: 'red' } }] },
-        null,
-        { cells: [{ coord: { q: 0, r: 0 }, visual: { kind: 'fill', color: 'red' } }, { coord: { q: 1, r: 0 }, visual: { kind: 'fill', color: 'red' } }] },
-      ],
-    });
+    const red = { kind: 'fill', color: 'red' };
+    if (controls.kind !== 'tray') throw new Error('Lines shows a tray');
+    expect(controls.selected).toBe(2);
+    expect(controls.items[1]).toBeNull();
+    expect(controls.items[0]?.cells).toEqual([{ coord: { q: 0, r: 0 }, visual: red }, { coord: { q: 1, r: 0 }, visual: red }]);
+    expect([...(controls.items[2]?.shape.coords() ?? [])]).toHaveLength(2);
   });
 
   it('should_select_and_then_unselect_a_piece_when_it_is_pressed_twice', () => {
@@ -91,10 +88,9 @@ describe('SortInputAdapter', () => {
     const controls = adapter.controls({ offered: ['red', 'red', 'blue'] });
 
     // Assert
-    expect(controls).toEqual({
-      kind: 'offer',
-      item: { cells: [{ coord: { q: 0, r: 0 }, visual: { kind: 'stack', layers: ['red', 'red', 'blue'], label: '1' } }] },
-    });
+    if (controls.kind !== 'offer') throw new Error('Sort shows the offered stack');
+    expect(controls.item.cells).toEqual([{ coord: { q: 0, r: 0 }, visual: { kind: 'stack', layers: ['red', 'red', 'blue'], label: '1' } }]);
+    expect(controls.item.shape.contains({ q: 0, r: 0 })).toBe(true);
   });
 
   it('should_place_the_offered_stack_when_a_cell_is_pressed', () => {

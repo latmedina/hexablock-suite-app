@@ -1,6 +1,6 @@
 import type { LinesState } from '../../domain/variants/hexa-lines/HexaLinesTypes';
 import { LinesCellPresenter } from '../presenters/LinesCellPresenter';
-import { IGNORE, type ControlsView, type IInputAdapter, type InputResult, type PlayerIntent } from './InputAdapter';
+import { IGNORE, miniBoard, type ControlsView, type IInputAdapter, type InputResult, type PlayerIntent } from './InputAdapter';
 
 /** Hexa Lines: pick a tray piece, then press the board cell where its anchor goes. */
 export class LinesInputAdapter implements IInputAdapter {
@@ -14,7 +14,7 @@ export class LinesInputAdapter implements IInputAdapter {
       items: tray.map(piece =>
         piece === null
           ? null
-          : { cells: piece.cells.map(coord => ({ coord, visual: this.cells.present(piece.color) })) },
+          : miniBoard(piece.cells.map(coord => ({ coord, visual: this.cells.present(piece.color) }))),
       ),
     };
   }

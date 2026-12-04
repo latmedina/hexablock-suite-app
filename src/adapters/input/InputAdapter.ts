@@ -1,11 +1,19 @@
 import type { GameId } from '../../domain/IVariantFactory';
 import type { HexCoord, HexDirection } from '../../domain/geometry/HexCoord';
-import type { CellVisual } from '../presenters/CellVisual';
+import { CustomShape } from '../../domain/board/CustomShape';
+import type { BoardViewModel, CellVisual } from '../presenters/CellVisual';
 
-/** A small board drawn outside the main board: a tray piece or the offered stack. */
-export interface MiniBoardView {
-  readonly cells: ReadonlyArray<{ readonly coord: HexCoord; readonly visual: CellVisual }>;
-}
+/**
+ * A small board drawn outside the main board: a tray piece or the offered stack. It is a full
+ * BoardViewModel, so the same BoardRenderer draws it (no second renderer).
+ */
+export type MiniBoardView = BoardViewModel;
+
+/** Builds a mini board from its cells; the shape is exactly those cells. */
+export const miniBoard = (cells: ReadonlyArray<{ readonly coord: HexCoord; readonly visual: CellVisual }>): MiniBoardView => ({
+  shape: new CustomShape(cells.map(cell => cell.coord)),
+  cells,
+});
 
 /**
  * The controls a game shows under its board. The screen picks a component by `kind`, never by
