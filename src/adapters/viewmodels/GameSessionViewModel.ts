@@ -113,7 +113,7 @@ export class GameSessionViewModel {
       const out = await this.useCases.applyMove.execute({ sessionId: snapshot.sessionId, move: result.move });
       this.snapshot = out.snapshot;
       if (out.ok) {
-        this.selected = null;
+        if (result.keepSelection !== true) this.selected = null;
         this.hintKey = null;
         this.lastPoints = out.points;
         this.lastEvents = out.events.map(event => event.type);

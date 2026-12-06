@@ -76,6 +76,26 @@ describe('GameScreen (UI-04)', () => {
     expect(await screen.findByTestId('offer-item')).toBeTruthy();
   });
 
+  it('should_rotate_and_place_fit_pieces_until_the_level_is_won_when_played_by_taps', async () => {
+    // Arrange
+    const c = createContainer({ clock: { now: () => 0 }, logger: quiet });
+    const level = await c.levels.get('hexa-fit', 'fit-01');
+    if (level === undefined) throw new Error('fit-01 should be bundled');
+    await render(<GameSessionScreen createSession={c.createGameSession} start={{ gameId: 'hexa-fit', level }} t={t} onNextLevel={jest.fn()} />);
+    await screen.findByTestId('tray-rotate');
+
+    // Act
+    await fireEvent.press(screen.getByTestId('tray-item-0'));
+    await fireEvent.press(boardCell('0,0'));
+    await fireEvent.press(screen.getByTestId('tray-item-1'));
+    await fireEvent.press(boardCell('0,1'));
+
+    // Assert
+    expect(screen.getByTestId('game-victory')).toBeTruthy();
+    expect(screen.getByTestId('game-next-level')).toBeTruthy();
+    expect(screen.getByTestId('game-redo')).toBeTruthy();
+  });
+
   it('should_offer_retry_and_call_restart_when_the_game_is_lost', async () => {
     // Arrange
     const h = handlers();

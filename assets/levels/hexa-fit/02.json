@@ -1,0 +1,81 @@
+{
+  "gameId": "hexa-fit",
+  "levelId": "fit-02",
+  "order": 2,
+  "version": 1,
+  "spec": {
+    "cells": [
+      {
+        "q": 0,
+        "r": 0
+      },
+      {
+        "q": 1,
+        "r": 0
+      },
+      {
+        "q": 2,
+        "r": 0
+      },
+      {
+        "q": 0,
+        "r": 1
+      },
+      {
+        "q": 1,
+        "r": 1
+      }
+    ],
+    "pieces": [
+      {
+        "id": "p1",
+        "cells": [
+          {
+            "q": 0,
+            "r": 0
+          },
+          {
+            "q": 1,
+            "r": 0
+          },
+          {
+            "q": 2,
+            "r": 0
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "cells": [
+          {
+            "q": 0,
+            "r": 0
+          },
+          {
+            "q": 1,
+            "r": 0
+          }
+        ]
+      }
+    ],
+    "solution": [
+      {
+        "pieceId": "p1",
+        "rotation": 0,
+        "anchor": {
+          "q": 0,
+          "r": 0
+        }
+      },
+      {
+        "pieceId": "p2",
+        "rotation": 0,
+        "anchor": {
+          "q": 0,
+          "r": 1
+        }
+      }
+    ],
+    "timeLimitSec": 35
+  }
+}

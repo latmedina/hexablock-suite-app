@@ -19,12 +19,18 @@ export const miniBoard = (cells: ReadonlyArray<{ readonly coord: HexCoord; reado
  * The controls a game shows under its board. The screen picks a component by `kind`, never by
  * game id, so a 5th game that reuses one of these kinds needs no UI change.
  *
- *  - tray: pick one item, then press a board cell (Hexa Lines)
+ *  - tray: pick one item, then press a board cell (Hexa Lines; Hexa Fit adds `rotatable`)
  *  - offer: one item is offered; press an empty board cell (Hexa Sort)
  *  - directions: slide the whole board (Hexa Merge)
  */
 export type ControlsView =
-  | { readonly kind: 'tray'; readonly items: ReadonlyArray<MiniBoardView | null>; readonly selected: number | null }
+  | {
+      readonly kind: 'tray';
+      readonly items: ReadonlyArray<MiniBoardView | null>;
+      readonly selected: number | null;
+      /** Shows a rotate button for the selected item. */
+      readonly rotatable?: boolean;
+    }
   | { readonly kind: 'offer'; readonly item: MiniBoardView }
   | { readonly kind: 'directions'; readonly directions: readonly HexDirection[] };
 
@@ -32,11 +38,12 @@ export type ControlsView =
 export type PlayerIntent =
   | { readonly type: 'selectItem'; readonly index: number }
   | { readonly type: 'pressCell'; readonly coord: HexCoord }
-  | { readonly type: 'direction'; readonly direction: HexDirection };
+  | { readonly type: 'direction'; readonly direction: HexDirection }
+  | { readonly type: 'rotate' };
 
 /** How an adapter answers an intent: a move for the engine, a new selection, a hint key, or nothing. */
 export type InputResult =
-  | { readonly kind: 'move'; readonly move: unknown }
+  | { readonly kind: 'move'; readonly move: unknown; readonly keepSelection?: boolean }
   | { readonly kind: 'select'; readonly selected: number | null }
   | { readonly kind: 'hint'; readonly key: string }
   | { readonly kind: 'ignore' };

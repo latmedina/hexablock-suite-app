@@ -8,12 +8,12 @@ const quietLogger = (): ILogger & { lines: string[] } => {
 const app = (logger = quietLogger()) => ({ logger, c: createContainer({ clock: { now: () => 42 }, logger }) });
 
 describe('composition root with the real games', () => {
-  it('should_register_lines_merge_and_sort_when_container_is_created', () => {
+  it('should_register_the_four_games_when_container_is_created', () => {
     // Arrange / Act
     const { c } = app();
 
     // Assert
-    expect(c.catalog.ids()).toEqual(['hexa-lines', 'hexa-merge', 'hexa-sort']);
+    expect(c.catalog.ids()).toEqual(['hexa-lines', 'hexa-merge', 'hexa-sort', 'hexa-fit']);
   });
 
   it('should_play_a_hexa_lines_turn_and_draw_61_cells_when_started_through_the_container', async () => {
