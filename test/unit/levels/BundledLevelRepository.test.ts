@@ -15,6 +15,26 @@ describe('BundledLevelRepository (LEVEL-01)', () => {
     expect(levels.every(level => level.gameId === 'hexa-fit')).toBe(true);
   });
 
+  it('should_list_the_ten_sort_levels_in_order_when_hexa_sort_is_asked', async () => {
+    // Arrange / Act
+    const levels = await new BundledLevelRepository().list('hexa-sort');
+
+    // Assert
+    expect(levels.map(level => level.levelId)).toEqual(Array.from({ length: 10 }, (_, i) => `sort-${String(i + 1).padStart(2, '0')}`));
+  });
+
+  it('should_start_every_bundled_sort_level_through_the_use_cases_when_it_is_picked', async () => {
+    // Arrange
+    const c = createContainer({ clock: { now: () => 0 }, logger: quiet });
+    const levels = await c.levels.list('hexa-sort');
+
+    // Act
+    const games = await Promise.all(levels.map(level => c.startGame.execute({ gameId: 'hexa-sort', level })));
+
+    // Assert
+    expect(games.map(game => `${game.levelId}:${game.outcome}`)).toEqual(levels.map(level => `${level.levelId}:playing`));
+  });
+
   it('should_return_no_levels_when_the_game_is_endless', async () => {
     // Arrange / Act
     const levels = await new BundledLevelRepository().list('hexa-lines');
