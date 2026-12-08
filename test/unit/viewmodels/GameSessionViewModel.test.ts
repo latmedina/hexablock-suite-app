@@ -144,3 +144,32 @@ describe('GameSessionViewModel (UI-04)', () => {
     expect(calls).toBe(1);
   });
 });
+
+describe('GameSessionViewModel with Hexa Fit levels', () => {
+  it('should_keep_the_piece_selected_after_rotating_and_finish_the_level_when_it_is_covered', async () => {
+    // Arrange
+    const c = createContainer({ clock: { now: () => 0 }, logger: quiet });
+    const level = await c.levels.get('hexa-fit', 'fit-01');
+    if (level === undefined) throw new Error('fit-01 should be bundled');
+    const vm = c.createGameSession();
+    await vm.start({ gameId: 'hexa-fit', level });
+
+    // Act
+    await vm.dispatch({ type: 'selectItem', index: 0 });
+    await vm.dispatch({ type: 'rotate' });
+    const afterRotate = current(vm).controls;
+    await vm.dispatch({ type: 'rotate' });
+    for (let turn = 0; turn < 4; turn++) await vm.dispatch({ type: 'rotate' });
+    await vm.dispatch({ type: 'selectItem', index: 0 });
+    for (const step of (level.spec as { solution: { pieceId: string; anchor: { q: number; r: number } }[] }).solution) {
+      const index = Number(step.pieceId.slice(1)) - 1;
+      await vm.dispatch({ type: 'selectItem', index });
+      await vm.dispatch({ type: 'pressCell', coord: step.anchor });
+    }
+
+    // Assert
+    expect(afterRotate.kind === 'tray' && afterRotate.selected).toBe(0);
+    expect(current(vm).outcome).toBe('victory');
+    expect(current(vm).supportsRedo).toBe(true);
+  });
+});

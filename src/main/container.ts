@@ -1,6 +1,6 @@
 import { GameSessionViewModel } from '../adapters/viewmodels/GameSessionViewModel';
 import { InMemoryGameSessions } from '../adapters/repositories/InMemoryGameSessions';
-import type { IClock, IIdGenerator, ILogger, IVariantCatalog } from '../application/ports';
+import type { IClock, IIdGenerator, ILevelRepository, ILogger, IVariantCatalog } from '../application/ports';
 import type { IDelay } from '../application/ports/aspects';
 import {
   ApplyMoveUseCase,
@@ -8,6 +8,8 @@ import {
   StartGameUseCase,
   UndoMoveUseCase,
 } from '../application/use-cases/game/GameUseCases';
+import type { LevelDefinition } from '../domain/IVariantFactory';
+import { BundledLevelRepository } from '../infrastructure/levels/BundledLevelRepository';
 import { ConsoleLogger } from '../infrastructure/logging/ConsoleLogger';
 import { InMemoryMetrics } from '../infrastructure/metrics/InMemoryMetrics';
 import { SystemClock } from '../infrastructure/time/SystemClock';
@@ -24,6 +26,7 @@ export interface ContainerOptions {
   readonly ids?: IIdGenerator;
   readonly logger?: ILogger;
   readonly delay?: IDelay;
+  readonly levels?: ILevelRepository<LevelDefinition<unknown>>;
 }
 
 export const createContainer = (options: ContainerOptions = {}) => {
@@ -48,6 +51,8 @@ export const createContainer = (options: ContainerOptions = {}) => {
     catalog,
     presenters,
     inputs,
+    /** Bundled levels per game; a game with none is played endless. */
+    levels: options.levels ?? new BundledLevelRepository(),
     metrics,
     ...game,
     /** One ViewModel per open game screen (UI-04). */

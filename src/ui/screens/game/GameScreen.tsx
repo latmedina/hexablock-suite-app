@@ -40,6 +40,7 @@ const Controls = ({ controls, t, onIntent }: { controls: ControlsView; t: Transl
         selected={controls.selected}
         onSelect={index => onIntent({ type: 'selectItem', index })}
         label={index => `${t('game.piece')} ${index + 1}`}
+        {...(controls.rotatable === true && { rotate: { text: t('game.rotate'), onRotate: () => onIntent({ type: 'rotate' }) } })}
       />
     );
   }
