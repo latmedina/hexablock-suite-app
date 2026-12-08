@@ -20,13 +20,14 @@ All under `src/domain/variants/hexa-fill/` unless noted. Copy the shape of `src/
 | `HexaFillFactory.ts` | `IVariantFactory<FillCell, FillMove, FillState>` | `gameId = 'hexa-fill'`, `progress = new LevelProgress()` (or `HighScoreProgress`), `createEngine(ctx)` returns `new GameEngine(rules, scoring, history)` with `NoHistory`, `UndoHistory(n)` or `UndoRedoHistory`. |
 | `HexaFillLevelBuilder.ts` | Builder | Validates `LevelDefinition<FillSpec>` and builds the initial state; reject a spec whose `gameId` is not `hexa-fill`. |
 | `src/adapters/presenters/FillCellPresenter.ts` | `ICellPresenter<FillCell>` | Maps a cell to `empty`, `fill` or `stack` (`docs/specs/render-contract-v1.md`). |
+| `src/adapters/input/FillInputAdapter.ts` | `IInputAdapter` | Turns taps into `FillMove` and returns one of the existing `ControlsView` kinds (`tray`, `offer`, `directions`), so `GameScreen` needs no change. |
 | `assets/levels/hexa-fill/fill-01.json …` | level envelope | Same header as every level: `gameId`, `levelId`, `order`, `version`, `spec`. |
-| `test/unit/hexa-fill/*.test.ts` | | Resolution rule and end condition, AAA, `should_X_when_Y`. |
+| `test/unit/variants/hexa-fill/*.test.ts` | | Resolution rule and end condition, AAA, `should_X_when_Y`. |
 
 ## 2. Files to MODIFY (one line each)
 
 1. `src/main/variants.ts` → `.register(new HexaFillFactory())`.
-2. The presenter and gesture registration next to it, when the UI needs them.
+2. In the same file: `.register('hexa-fill', new FillCellPresenter())` and `.register('hexa-fill', new FillInputAdapter())`.
 3. `es.json` / `en.json` → the game name and its reason keys.
 4. API: nothing in code — the level validator registry gets one entry for `hexa-fill` (owner: API).
 
@@ -52,4 +53,4 @@ If a PR for a new game touches them, the design is wrong: open an issue for @lat
 ![Class diagram](diagrams/class-diagram.png)
 
 Source: [`diagrams/class-diagram.dot`](diagrams/class-diagram.dot). Colours mark the Clean Architecture layer;
-stereotypes mark the pattern; `<T>` parameters follow UML template notation. Dashed boxes are games still in progress.
+stereotypes mark the pattern; `<T>` parameters follow UML template notation.
