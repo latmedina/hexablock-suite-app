@@ -21,6 +21,18 @@ const BUNDLED: Readonly<Record<string, readonly unknown[]>> = {
     require('../../../assets/levels/hexa-fit/14.json'),
     require('../../../assets/levels/hexa-fit/15.json'),
   ],
+  'hexa-sort': [
+    require('../../../assets/levels/hexa-sort/sort-01.json'),
+    require('../../../assets/levels/hexa-sort/sort-02.json'),
+    require('../../../assets/levels/hexa-sort/sort-03.json'),
+    require('../../../assets/levels/hexa-sort/sort-04.json'),
+    require('../../../assets/levels/hexa-sort/sort-05.json'),
+    require('../../../assets/levels/hexa-sort/sort-06.json'),
+    require('../../../assets/levels/hexa-sort/sort-07.json'),
+    require('../../../assets/levels/hexa-sort/sort-08.json'),
+    require('../../../assets/levels/hexa-sort/sort-09.json'),
+    require('../../../assets/levels/hexa-sort/sort-10.json'),
+  ],
 };
 
 const isLevel = (value: unknown): value is LevelDefinition<unknown> =>
