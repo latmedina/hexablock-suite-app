@@ -10,7 +10,7 @@ const levelGames = [
 
 const endlessGames = ['hexa-lines', 'hexa-merge'] as const;
 
-describe('App navigation: menu (UI-01, #47)', () => {
+describe('App navigation: menu (UI-05, #47)', () => {
   it('should_show_one_card_per_game_when_the_app_starts', async () => {
     // Arrange / Act
     await renderApp();
@@ -21,7 +21,7 @@ describe('App navigation: menu (UI-01, #47)', () => {
   });
 });
 
-describe.each(levelGames)('App navigation: level game $gameId (#47)', ({ gameId, count, first, last }) => {
+describe.each(levelGames)('App navigation: level game $gameId (UI-05, #47)', ({ gameId, count, first, last }) => {
   it('should_open_the_level_grid_when_the_game_card_is_pressed', async () => {
     // Arrange
     await renderApp();
@@ -80,7 +80,7 @@ describe.each(levelGames)('App navigation: level game $gameId (#47)', ({ gameId,
   });
 });
 
-describe.each(endlessGames)('App navigation: endless game %s (#47)', gameId => {
+describe.each(endlessGames)('App navigation: endless game %s (UI-05, #47)', gameId => {
   it('should_open_the_game_screen_directly_when_the_game_card_is_pressed', async () => {
     // Arrange
     await renderApp();

@@ -3,7 +3,7 @@ import { renderApp } from './appHarness';
 
 afterEach(() => jest.restoreAllMocks());
 
-describe('App language switch (I18N-01, #47)', () => {
+describe('App language switch (UI-05, I18N-01, #47)', () => {
   it('should_show_spanish_texts_when_the_app_starts', async () => {
     // Arrange / Act
     await renderApp();

@@ -19,7 +19,10 @@ const winFitLevelOne = async (): Promise<void> => {
   await fireEvent.press(boardCell('0,1'));
 };
 
-describe('App game overlays (UI-04, #47)', () => {
+/** A tray slot whose piece is on the board is shown empty and disabled. */
+const slotUsed = (index: number): boolean => screen.getByTestId(`tray-item-${index}`).props.accessibilityState?.disabled === true;
+
+describe('App game overlays and history (UI-05, #47)', () => {
   it('should_show_the_victory_overlay_when_a_level_is_solved', async () => {
     // Arrange
     await openFitLevelOne();
@@ -74,6 +77,24 @@ describe('App game overlays (UI-04, #47)', () => {
     // Assert
     expect(screen.queryByTestId('game-victory')).toBeNull();
     expect(screen.getByTestId('game-score').props.children).toBe(0);
+  });
+
+  it('should_return_the_piece_to_the_tray_on_undo_and_place_it_again_on_redo_when_history_is_used', async () => {
+    // Arrange
+    await openFitLevelOne();
+    await fireEvent.press(screen.getByTestId('tray-item-0'));
+    await fireEvent.press(boardCell('0,0'));
+    const usedAfterMove = slotUsed(0);
+
+    // Act
+    await fireEvent.press(screen.getByTestId('game-undo'));
+    const usedAfterUndo = slotUsed(0);
+    await fireEvent.press(screen.getByTestId('game-redo'));
+
+    // Assert
+    expect(usedAfterMove).toBe(true);
+    expect(usedAfterUndo).toBe(false);
+    expect(slotUsed(0)).toBe(true);
   });
 
   it('should_reset_the_score_to_zero_when_restart_is_pressed_after_a_move', async () => {
