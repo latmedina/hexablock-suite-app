@@ -17,6 +17,14 @@ export class HighScoreProgress implements IProgressModel {
  * number ("fit-07", "sort-10"); level n unlocks when level n-1 is completed.
  */
 export class LevelProgress implements IProgressModel {
+  /** `starRule` rates a won level (Hexa Fit: moves and time); without it a level is just completed. */
+  constructor(private readonly starRule?: (state: unknown) => number) {}
+
+  starsOf(state: unknown): number | undefined {
+    const stars = this.starRule?.(state);
+    return stars === undefined || stars <= 0 ? undefined : stars;
+  }
+
   record(current: ProgressSnapshot | undefined, result: ProgressSnapshot): ProgressSnapshot {
     if (current === undefined) return result;
     const stars = Math.max(current.stars ?? 0, result.stars ?? 0);

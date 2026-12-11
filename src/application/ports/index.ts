@@ -1,7 +1,7 @@
 import type { GameState } from '../../domain/engine/GameState';
 import type { IGameEngine } from '../../domain/engine/IGameEngine';
 import type { GameId, VariantContext } from '../../domain/IVariantFactory';
-import type { ProgressSnapshot } from '../../domain/scoring/IProgressModel';
+import type { IProgressModel, ProgressSnapshot } from '../../domain/scoring/IProgressModel';
 
 /** Ports (interfaces) owned by the application layer; adapters implement them (DIP). */
 
@@ -38,6 +38,8 @@ export interface IVariantCatalog {
   ids(): readonly GameId[];
   has(gameId: GameId): boolean;
   create(gameId: GameId, context: VariantContext): AnyEngine;
+  /** How this game keeps progress: high score (endless) or levels with stars. */
+  progress(gameId: GameId): IProgressModel;
 }
 
 export interface GameSession {

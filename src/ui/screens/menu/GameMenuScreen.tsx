@@ -6,19 +6,30 @@ export interface GameMenuScreenProps {
   readonly t: (key: string) => string;
   readonly onPick: (gameId: string) => void;
   readonly onToggleLanguage: () => void;
+  /** Opens the settings screen (sound, music, language). */
+  readonly onOpenSettings?: () => void;
+  /** Best score per endless game id, shown on its card. */
+  readonly best?: Readonly<Record<string, number>>;
 }
 
 /** First screen: one card per registered game, plus the language switch (UI-01, I18N-01). */
-export const GameMenuScreen = ({ gameIds, t, onPick, onToggleLanguage }: GameMenuScreenProps) => (
+export const GameMenuScreen = ({ gameIds, t, onPick, onToggleLanguage, onOpenSettings, best }: GameMenuScreenProps) => (
   <ScrollView contentContainerStyle={styles.screen}>
     <View style={styles.header}>
       <View>
         <Text style={styles.title}>{t('app.title')}</Text>
         <Text style={styles.subtitle}>{t('app.subtitle')}</Text>
       </View>
+      <View style={styles.actions}>
       <Pressable testID="menu-language" accessibilityRole="button" onPress={onToggleLanguage} style={styles.language}>
         <Text style={styles.languageText}>{t('app.language')}</Text>
       </Pressable>
+      {onOpenSettings !== undefined && (
+        <Pressable testID="menu-settings" accessibilityRole="button" accessibilityLabel={t('settings.title')} onPress={onOpenSettings} style={styles.language}>
+          <Text style={styles.languageText}>{`⚙ ${t('settings.title')}`}</Text>
+        </Pressable>
+      )}
+      </View>
     </View>
     {gameIds.map(gameId => (
       <Pressable
@@ -31,6 +42,9 @@ export const GameMenuScreen = ({ gameIds, t, onPick, onToggleLanguage }: GameMen
       >
         <Text style={styles.cardTitle}>{t(`game.${gameId}`)}</Text>
         <Text style={styles.cardBlurb}>{t(`game.${gameId}.blurb`)}</Text>
+        {best?.[gameId] !== undefined && (
+          <Text testID={`menu-best-${gameId}`} style={styles.cardBest}>{`${t('menu.best')} ${best[gameId]}`}</Text>
+        )}
       </Pressable>
     ))}
   </ScrollView>
@@ -38,6 +52,7 @@ export const GameMenuScreen = ({ gameIds, t, onPick, onToggleLanguage }: GameMen
 
 const styles = StyleSheet.create({
   screen: { padding: 20, gap: 14, backgroundColor: '#f4f6fa', flexGrow: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', flexShrink: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   title: { fontSize: 30, fontWeight: '800', color: '#1f2933' },
   subtitle: { fontSize: 16, color: '#5b6573' },
@@ -46,4 +61,5 @@ const styles = StyleSheet.create({
   card: { padding: 18, borderRadius: 18, backgroundColor: '#ffffff', borderWidth: 2, borderColor: '#e1e5ec', gap: 4 },
   cardTitle: { fontSize: 20, fontWeight: '700', color: '#1f2933' },
   cardBlurb: { fontSize: 15, color: '#5b6573' },
+  cardBest: { fontSize: 14, fontWeight: '700', color: '#d18b00' },
 });
