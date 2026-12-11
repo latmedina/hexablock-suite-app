@@ -18,7 +18,12 @@ export interface GameSessionUseCases {
   readonly applyMove: IUseCase<ApplyMoveInput, ApplyMoveOutput>;
   readonly undoMove: IUseCase<SessionInput, GameSnapshot>;
   readonly redoMove: IUseCase<SessionInput, GameSnapshot>;
+  /** Saves the result locally (DATA-01); called when a game ends and when an endless game is left. */
+  readonly recordResult?: IUseCase<SessionInput, unknown>;
 }
+
+/** Receives every event of an applied move, undo or redo: the audio observer listens here. */
+export type GameEventSink = (events: readonly GameEvent[]) => void;
 
 /** Anything that turns a snapshot into the renderer's view model (the PresenterRegistry). */
 export interface BoardPresenter {
@@ -70,6 +75,7 @@ export class GameSessionViewModel {
     private readonly useCases: GameSessionUseCases,
     private readonly board: BoardPresenter,
     private readonly inputs: InputAdapterRegistry,
+    private readonly onEvents?: GameEventSink,
   ) {}
 
   /** Latest view, or null before `start`. */
@@ -92,7 +98,18 @@ export class GameSessionViewModel {
 
   /** Same game and level again. A game started without a seed gets a fresh one from the clock. */
   async restart(): Promise<void> {
+    await this.leave();
     if (this.startInput !== null) await this.start(this.startInput);
+  }
+
+  /**
+   * Call when the screen closes: an endless game still in play keeps its score as a high-score
+   * candidate. A finished game was already recorded when it ended.
+   */
+  async leave(): Promise<void> {
+    const snapshot = this.snapshot;
+    if (snapshot === null || snapshot.outcome !== 'playing' || snapshot.levelId !== undefined) return;
+    await this.record(snapshot.sessionId);
   }
 
   async dispatch(intent: PlayerIntent): Promise<void> {
@@ -112,6 +129,8 @@ export class GameSessionViewModel {
       }
       const out = await this.useCases.applyMove.execute({ sessionId: snapshot.sessionId, move: result.move });
       this.snapshot = out.snapshot;
+      if (out.ok) this.onEvents?.(out.events);
+      if (out.ok && out.snapshot.outcome !== 'playing') await this.record(out.snapshot.sessionId);
       if (out.ok) {
         if (result.keepSelection !== true) this.selected = null;
         this.hintKey = null;
@@ -134,7 +153,7 @@ export class GameSessionViewModel {
     if (this.snapshot?.canRedo) await this.step(this.useCases.redoMove, 'MoveRedone');
   }
 
-  private async step(useCase: IUseCase<SessionInput, GameSnapshot>, event: GameEvent['type']): Promise<void> {
+  private async step(useCase: IUseCase<SessionInput, GameSnapshot>, event: 'MoveUndone' | 'MoveRedone'): Promise<void> {
     const sessionId = this.snapshot?.sessionId;
     if (sessionId === undefined) return;
     await this.run(async () => {
@@ -143,7 +162,17 @@ export class GameSessionViewModel {
       this.hintKey = null;
       this.lastPoints = 0;
       this.lastEvents = [event];
+      this.onEvents?.([{ type: event }]);
     });
+  }
+
+  /** Progress is best effort: a storage failure must never break the game screen. */
+  private async record(sessionId: string): Promise<void> {
+    try {
+      await this.useCases.recordResult?.execute({ sessionId });
+    } catch {
+      // already logged by the aspects around the use case
+    }
   }
 
   private reset(): void {

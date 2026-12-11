@@ -19,6 +19,9 @@ export const GameSessionScreen = ({ createSession, start, t, onNextLevel, onExit
   const session = useMemo(createSession, [createSession]);
   const view = useGameSession(session);
 
+  // Leaving the screen keeps the score of an endless game as a high-score candidate.
+  useEffect(() => () => void session.leave(), [session]);
+
   useEffect(() => {
     void session.start(start);
     // Restart only when the game, level or seed changes, not on every new props object.

@@ -173,3 +173,44 @@ describe('GameSessionViewModel with Hexa Fit levels', () => {
     expect(current(vm).supportsRedo).toBe(true);
   });
 });
+
+describe('GameSessionViewModel progress and sound hooks', () => {
+  it('should_save_the_won_level_and_send_the_move_events_when_a_fit_level_is_finished', async () => {
+    // Arrange
+    const c = createContainer({ clock: { now: () => 0 }, logger: quiet });
+    const level = await c.levels.get('hexa-fit', 'fit-01');
+    if (level === undefined) throw new Error('fit-01 should be bundled');
+    const heard: string[] = [];
+    const vm = c.createGameSession(events => heard.push(...events.map(event => event.type)));
+    await vm.start({ gameId: 'hexa-fit', level });
+
+    // Act
+    for (const step of (level.spec as { solution: { pieceId: string; anchor: { q: number; r: number } }[] }).solution) {
+      await vm.dispatch({ type: 'selectItem', index: Number(step.pieceId.slice(1)) - 1 });
+      await vm.dispatch({ type: 'pressCell', coord: step.anchor });
+    }
+    const progress = await c.getProgress.execute({ gameId: 'hexa-fit', levelIds: ['fit-01', 'fit-02'] });
+
+    // Assert
+    expect(current(vm).outcome).toBe('victory');
+    expect(heard).toContain('Victory');
+    expect(progress.levels.at(0)?.completed).toBe(true);
+    expect(progress.levels.at(1)?.unlocked).toBe(true);
+  });
+
+  it('should_keep_the_endless_score_as_record_when_the_screen_is_left_mid_game', async () => {
+    // Arrange
+    const c = createContainer({ clock: { now: () => 42 }, logger: quiet });
+    const vm = c.createGameSession();
+    await vm.start({ gameId: 'hexa-lines', seed: 7 });
+    await vm.dispatch({ type: 'selectItem', index: 0 });
+    await vm.dispatch({ type: 'pressCell', coord: { q: 0, r: 0 } });
+
+    // Act
+    await vm.leave();
+    const progress = await c.getProgress.execute({ gameId: 'hexa-lines', levelIds: [] });
+
+    // Assert
+    expect(progress.highScore).toBe(current(vm).score);
+  });
+});
