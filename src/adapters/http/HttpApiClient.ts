@@ -7,6 +7,7 @@ import type {
   RemoteAuthResponse,
   RemoteLeaderboardEntry,
   RemoteLeaderboardResponse,
+  RemoteLevelListResponse,
   RemoteProgress,
   RemoteProgressPayload,
   SubmitScoreRequest,
@@ -35,14 +36,17 @@ function mapErrorStatus(status: number): string {
  * Framework-free: HTTP execution is delegated to IHttpTransport (DIP).
  */
 export class HttpApiClient implements IApiClient {
-  private readonly baseUrl: string;
+  private readonly getBaseUrl: () => string;
 
   constructor(
-    baseUrl: string,
+    baseUrl: string | (() => string),
     private readonly transport: IHttpTransport,
     private readonly session: ISession,
   ) {
-    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.getBaseUrl =
+      typeof baseUrl === 'function'
+        ? () => baseUrl().replace(/\/+$/, '')
+        : () => baseUrl.replace(/\/+$/, '');
   }
 
   register(email: string, password: string): Promise<RemoteAuthResponse> {
@@ -62,7 +66,7 @@ export class HttpApiClient implements IApiClient {
   async getProgress(gameId: GameId): Promise<RemoteProgress | undefined> {
     const response = await this.transport.send({
       method: 'GET',
-      url: `${this.baseUrl}/progress/${encodeURIComponent(gameId)}`,
+      url: `${this.getBaseUrl()}/progress/${encodeURIComponent(gameId)}`,
       headers: this.buildHeaders(true, false),
     });
     if (response.status === 404) return undefined;
@@ -111,6 +115,14 @@ export class HttpApiClient implements IApiClient {
     );
   }
 
+  listLevels(gameId: GameId): Promise<RemoteLevelListResponse> {
+    return this.request<RemoteLevelListResponse>(
+      'GET',
+      `/levels?gameId=${encodeURIComponent(gameId)}`,
+      { auth: false },
+    );
+  }
+
   private async request<T>(
     method: 'GET' | 'POST' | 'PUT',
     path: string,
@@ -119,7 +131,7 @@ export class HttpApiClient implements IApiClient {
     const hasBody = options.body !== undefined;
     const response = await this.transport.send({
       method,
-      url: `${this.baseUrl}${path}`,
+      url: `${this.getBaseUrl()}${path}`,
       headers: this.buildHeaders(options.auth, hasBody),
       ...(hasBody ? { body: JSON.stringify(options.body) } : {}),
     });

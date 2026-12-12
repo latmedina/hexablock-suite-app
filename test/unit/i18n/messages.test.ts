@@ -30,4 +30,31 @@ describe('UI messages (I18N-01)', () => {
     // Assert
     expect(text).toBe('nope.missing');
   });
+
+  it('should_translate_every_account_leaderboard_and_api_error_key_when_using_es_or_en', () => {
+    // Arrange
+    const keys = [
+      'menu.account',
+      'menu.leaderboard',
+      'settings.apiUrl',
+      'auth.loginTitle',
+      'auth.registerTitle',
+      'account.signedInTitle',
+      'account.syncNow',
+      'account.logout',
+      'leaderboard.title',
+      'leaderboard.empty',
+      'api.unauthorized',
+      'api.conflict',
+      'api.networkError',
+    ];
+
+    // Act
+    const missingEs = keys.filter(key => createTranslator('es')(key) === key);
+    const missingEn = keys.filter(key => createTranslator('en')(key) === key);
+
+    // Assert
+    expect(missingEs).toEqual([]);
+    expect(missingEn).toEqual([]);
+  });
 });

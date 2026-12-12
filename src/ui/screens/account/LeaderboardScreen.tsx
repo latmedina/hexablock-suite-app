@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TranslateFn } from './LoginScreen';
 
 export interface LeaderboardGameOption {
@@ -25,6 +25,7 @@ export interface LeaderboardScreenProps {
   readonly onSelectGame: (gameId: string) => void;
   readonly onChangeLevel?: (levelId: string | undefined) => void;
   readonly onRefresh?: () => void;
+  readonly onBack?: () => void;
 }
 
 /**
@@ -42,11 +43,23 @@ export const LeaderboardScreen = ({
   onSelectGame,
   onChangeLevel,
   onRefresh,
+  onBack,
 }: LeaderboardScreenProps) => (
-  <View style={styles.container}>
-    <Text testID="leaderboard-title" style={styles.title}>
-      {t('leaderboard.title')}
-    </Text>
+  <ScrollView contentContainerStyle={styles.container}>
+    {onBack !== undefined ? (
+      <View style={styles.header}>
+        <Pressable testID="leaderboard-back" accessibilityRole="button" onPress={onBack} style={styles.backButton}>
+          <Text style={styles.backText}>{t('game.exit')}</Text>
+        </Pressable>
+        <Text testID="leaderboard-title" style={styles.title}>
+          {t('leaderboard.title')}
+        </Text>
+      </View>
+    ) : (
+      <Text testID="leaderboard-title" style={styles.title}>
+        {t('leaderboard.title')}
+      </Text>
+    )}
 
     <View style={styles.tabs}>
       {games.map((game) => {
@@ -55,6 +68,7 @@ export const LeaderboardScreen = ({
           <Pressable
             key={game.gameId}
             testID={`leaderboard-game-${game.gameId}`}
+            accessibilityRole="button"
             style={[styles.tab, active && styles.activeTab]}
             onPress={() => onSelectGame(game.gameId)}
           >
@@ -76,12 +90,14 @@ export const LeaderboardScreen = ({
         }
         placeholder={t('leaderboard.levelFilterPlaceholder')}
         autoCapitalize="none"
+        autoCorrect={false}
       />
     )}
 
     {onRefresh !== undefined && (
       <Pressable
         testID="leaderboard-refresh-button"
+        accessibilityRole="button"
         style={styles.refreshButton}
         onPress={onRefresh}
         disabled={loading}
@@ -90,13 +106,19 @@ export const LeaderboardScreen = ({
       </Pressable>
     )}
 
+    {loading && (
+      <Text testID="leaderboard-loading" style={styles.empty}>
+        {t('leaderboard.loading')}
+      </Text>
+    )}
+
     {errorKey !== undefined && (
       <Text testID="leaderboard-error" style={styles.error}>
         {t(errorKey)}
       </Text>
     )}
 
-    {entries.length === 0 ? (
+    {!loading && entries.length === 0 ? (
       <Text testID="leaderboard-empty" style={styles.empty}>
         {t('leaderboard.empty')}
       </Text>
@@ -115,37 +137,43 @@ export const LeaderboardScreen = ({
         ))}
       </View>
     )}
-  </View>
+  </ScrollView>
 );
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 12 },
-  title: { fontSize: 22, fontWeight: '700' },
+  container: { flexGrow: 1, padding: 20, gap: 12, backgroundColor: '#f4f6fa' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  backButton: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1f2933', justifyContent: 'center' },
+  backText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
+  title: { fontSize: 24, fontWeight: '800', color: '#1f2933' },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tab: {
     borderWidth: 1,
     borderColor: '#cbd2d9',
+    backgroundColor: '#ffffff',
     borderRadius: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
   },
   activeTab: { backgroundColor: '#1e88e5', borderColor: '#1e88e5' },
-  tabText: { color: '#1f2933' },
-  activeTabText: { color: '#ffffff', fontWeight: '600' },
-  input: { borderWidth: 1, borderColor: '#cbd2d9', borderRadius: 8, padding: 10 },
+  tabText: { color: '#1f2933', fontWeight: '600' },
+  activeTabText: { color: '#ffffff', fontWeight: '700' },
+  input: { borderWidth: 1, borderColor: '#cbd2d9', backgroundColor: '#ffffff', borderRadius: 10, padding: 12, fontSize: 15 },
   refreshButton: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 12 },
-  refreshText: { color: '#1e88e5', fontWeight: '600' },
-  error: { color: '#d32f2f' },
+  refreshText: { color: '#1e88e5', fontWeight: '700', fontSize: 15 },
+  error: { color: '#d32f2f', fontWeight: '600' },
   empty: { color: '#616e7c', textAlign: 'center', marginTop: 16 },
   list: { gap: 8 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#f5f7fa',
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e1e5ec',
   },
-  rank: { fontWeight: '700', width: 36 },
-  player: { flex: 1 },
-  score: { fontWeight: '700' },
+  rank: { fontWeight: '700', width: 36, color: '#1f2933' },
+  player: { flex: 1, color: '#3e4651' },
+  score: { fontWeight: '800', color: '#1f2933' },
 });

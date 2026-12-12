@@ -6,14 +6,30 @@ export interface GameMenuScreenProps {
   readonly t: (key: string) => string;
   readonly onPick: (gameId: string) => void;
   readonly onToggleLanguage: () => void;
-  /** Opens the settings screen (sound, music, language). */
+  /** Opens the settings screen (sound, music, language, API URL). */
   readonly onOpenSettings?: () => void;
+  /** Opens the account login / sync screen (SYNC-01). */
+  readonly onOpenAccount?: () => void;
+  /** Opens the global leaderboard screen (SYNC-01). */
+  readonly onOpenLeaderboard?: () => void;
+  /** Signed-in email shown on the account button when authenticated. */
+  readonly authenticatedEmail?: string;
   /** Best score per endless game id, shown on its card. */
   readonly best?: Readonly<Record<string, number>>;
 }
 
-/** First screen: one card per registered game, plus the language switch (UI-01, I18N-01). */
-export const GameMenuScreen = ({ gameIds, t, onPick, onToggleLanguage, onOpenSettings, best }: GameMenuScreenProps) => (
+/** First screen: one card per registered game, plus language, settings, account and ranking. */
+export const GameMenuScreen = ({
+  gameIds,
+  t,
+  onPick,
+  onToggleLanguage,
+  onOpenSettings,
+  onOpenAccount,
+  onOpenLeaderboard,
+  authenticatedEmail,
+  best,
+}: GameMenuScreenProps) => (
   <ScrollView contentContainerStyle={styles.screen}>
     <View style={styles.header}>
       <View>
@@ -21,16 +37,44 @@ export const GameMenuScreen = ({ gameIds, t, onPick, onToggleLanguage, onOpenSet
         <Text style={styles.subtitle}>{t('app.subtitle')}</Text>
       </View>
       <View style={styles.actions}>
-      <Pressable testID="menu-language" accessibilityRole="button" onPress={onToggleLanguage} style={styles.language}>
-        <Text style={styles.languageText}>{t('app.language')}</Text>
-      </Pressable>
-      {onOpenSettings !== undefined && (
-        <Pressable testID="menu-settings" accessibilityRole="button" accessibilityLabel={t('settings.title')} onPress={onOpenSettings} style={styles.language}>
-          <Text style={styles.languageText}>{`⚙ ${t('settings.title')}`}</Text>
+        <Pressable testID="menu-language" accessibilityRole="button" onPress={onToggleLanguage} style={styles.language}>
+          <Text style={styles.languageText}>{t('app.language')}</Text>
         </Pressable>
-      )}
+        {onOpenSettings !== undefined && (
+          <Pressable testID="menu-settings" accessibilityRole="button" accessibilityLabel={t('settings.title')} onPress={onOpenSettings} style={styles.language}>
+            <Text style={styles.languageText}>{`⚙ ${t('settings.title')}`}</Text>
+          </Pressable>
+        )}
       </View>
     </View>
+    {(onOpenAccount !== undefined || onOpenLeaderboard !== undefined) && (
+      <View style={styles.quickBar}>
+        {onOpenAccount !== undefined && (
+          <Pressable
+            testID="menu-account"
+            accessibilityRole="button"
+            accessibilityLabel={t('menu.account')}
+            onPress={onOpenAccount}
+            style={styles.quickButton}
+          >
+            <Text numberOfLines={1} style={styles.quickText}>
+              {authenticatedEmail !== undefined ? `● ${authenticatedEmail}` : t('menu.account')}
+            </Text>
+          </Pressable>
+        )}
+        {onOpenLeaderboard !== undefined && (
+          <Pressable
+            testID="menu-leaderboard"
+            accessibilityRole="button"
+            accessibilityLabel={t('menu.leaderboard')}
+            onPress={onOpenLeaderboard}
+            style={styles.quickButton}
+          >
+            <Text style={styles.quickText}>{t('menu.leaderboard')}</Text>
+          </Pressable>
+        )}
+      </View>
+    )}
     {gameIds.map(gameId => (
       <Pressable
         key={gameId}
@@ -58,6 +102,9 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 16, color: '#5b6573' },
   language: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 2, borderColor: '#c5cad3', justifyContent: 'center' },
   languageText: { fontSize: 15, fontWeight: '600', color: '#1f2933' },
+  quickBar: { flexDirection: 'row', gap: 10 },
+  quickButton: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#ffffff', borderWidth: 2, borderColor: '#d0d7e2', alignItems: 'center', justifyContent: 'center' },
+  quickText: { fontSize: 15, fontWeight: '600', color: '#1f2933' },
   card: { padding: 18, borderRadius: 18, backgroundColor: '#ffffff', borderWidth: 2, borderColor: '#e1e5ec', gap: 4 },
   cardTitle: { fontSize: 20, fontWeight: '700', color: '#1f2933' },
   cardBlurb: { fontSize: 15, color: '#5b6573' },
