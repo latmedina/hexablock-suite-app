@@ -1,4 +1,4 @@
-import type { ITokenStore } from '../../application/ports';
+import type { IKeyValueStorage, ITokenStore } from '../../application/ports';
 
 /** Subset of expo-secure-store used for JWT persistence. */
 export interface SecureStoreBackend {
@@ -27,6 +27,31 @@ export class SecureTokenStore implements ITokenStore {
 
   clear(): Promise<void> {
     return this.backend.deleteItemAsync(this.storageKey);
+  }
+}
+
+/**
+ * Fallback ITokenStore adapter over IKeyValueStorage for Expo Go / builds without
+ * native expo-secure-store installed. Swap in SecureTokenStore with expo-secure-store
+ * when native keystore support is enabled.
+ */
+export class KeyValueTokenStore implements ITokenStore {
+  constructor(
+    private readonly storage: IKeyValueStorage,
+    private readonly storageKey = DEFAULT_TOKEN_KEY,
+  ) {}
+
+  async load(): Promise<string | undefined> {
+    const token = await this.storage.getItem(this.storageKey);
+    return token !== null && token.length > 0 ? token : undefined;
+  }
+
+  save(token: string): Promise<void> {
+    return this.storage.setItem(this.storageKey, token);
+  }
+
+  clear(): Promise<void> {
+    return this.storage.removeItem(this.storageKey);
   }
 }
 

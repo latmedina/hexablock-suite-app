@@ -1,8 +1,9 @@
-import type { GameId } from '../../domain/IVariantFactory';
+import type { GameId, LevelDefinition } from '../../domain/IVariantFactory';
 
 export interface RemoteUser {
   readonly id: string;
   readonly email: string;
+  readonly username?: string;
   readonly role: 'player' | 'admin';
   readonly createdAt: string;
 }
@@ -32,6 +33,7 @@ export interface RemoteProgress extends RemoteProgressPayload {
 
 export interface RemoteLeaderboardEntry {
   readonly userId: string;
+  readonly username?: string;
   readonly gameId: GameId;
   readonly levelId: string | null;
   readonly score: number;
@@ -57,9 +59,18 @@ export interface GetLeaderboardRequest {
   readonly limit?: number;
 }
 
+export interface RemoteLevelListResponse {
+  readonly gameId: GameId;
+  readonly levels: readonly LevelDefinition<unknown>[];
+}
+
 /** Application port for communicating with hexablock-suite-api (DIP). */
 export interface IApiClient {
-  register(email: string, password: string): Promise<RemoteAuthResponse>;
+  register(
+    email: string,
+    password: string,
+    username?: string,
+  ): Promise<RemoteAuthResponse>;
   login(email: string, password: string): Promise<RemoteAuthResponse>;
   getProgress(gameId: GameId): Promise<RemoteProgress | undefined>;
   syncProgress(
@@ -70,6 +81,7 @@ export interface IApiClient {
   getLeaderboard(
     request: GetLeaderboardRequest,
   ): Promise<RemoteLeaderboardResponse>;
+  listLevels?(gameId: GameId): Promise<RemoteLevelListResponse>;
 }
 
 /** Application port for secure JWT persistence (implemented via expo-secure-store in Layer 4). */
