@@ -21,15 +21,19 @@ class FakeApiTransport implements IHttpTransport {
   readonly scores: RemoteLeaderboardEntry[] = [];
   readonly remoteLevelsByGame = new Map<string, readonly LevelDefinition<unknown>[]>();
   validPassword = 'StrongPassword123';
+  currentUsername = 'LuisPro';
 
   async send(request: HttpRequest): Promise<HttpResponse> {
     this.requests.push(request);
     const url = new URL(request.url);
 
     if (request.method === 'POST' && (url.pathname === '/auth/login' || url.pathname === '/auth/register')) {
-      const body = JSON.parse(request.body ?? '{}') as { email: string; password: string };
+      const body = JSON.parse(request.body ?? '{}') as { email: string; password: string; username?: string };
       if (body.password !== this.validPassword) {
         return { status: 401, body: { status: 401 } };
+      }
+      if (body.username !== undefined && body.username.trim().length > 0) {
+        this.currentUsername = body.username.trim();
       }
       return {
         status: url.pathname === '/auth/register' ? 201 : 200,
@@ -38,6 +42,7 @@ class FakeApiTransport implements IHttpTransport {
           user: {
             id: 'player-1',
             email: body.email,
+            username: this.currentUsername,
             role: 'player',
             createdAt: '2026-12-11T00:00:00.000Z',
           },
@@ -80,6 +85,7 @@ class FakeApiTransport implements IHttpTransport {
       const body = JSON.parse(request.body ?? '{}') as { gameId: string; levelId?: string; score: number };
       const entry: RemoteLeaderboardEntry = {
         userId: 'player-1',
+        username: this.currentUsername,
         gameId: body.gameId,
         levelId: body.levelId ?? null,
         score: body.score,
@@ -173,13 +179,14 @@ describe('App account, sync and leaderboard integration (SYNC-01 / #52)', () => 
     const transport = new FakeApiTransport();
     await renderConnectedApp(transport);
 
-    // Act: register, win fit-01, then check leaderboard for hexa-fit/fit-01 vs hexa-sort
+    // Act: register with username, win fit-01, then check leaderboard for hexa-fit/fit-01 vs hexa-sort
     await fireEvent.press(screen.getByTestId('menu-account'));
     await fireEvent.press(screen.getByTestId('auth-toggle-mode'));
+    await fireEvent.changeText(screen.getByTestId('auth-username-input'), 'HexaKing');
     await fireEvent.changeText(screen.getByTestId('auth-email-input'), 'newplayer@example.com');
     await fireEvent.changeText(screen.getByTestId('auth-password-input'), 'StrongPassword123');
     await fireEvent.press(screen.getByTestId('auth-submit-button'));
-    await screen.findByTestId('account-email');
+    await screen.findByTestId('account-username');
     await fireEvent.press(screen.getByTestId('account-back'));
 
     await fireEvent.press(screen.getByTestId('menu-hexa-fit'));
@@ -197,6 +204,7 @@ describe('App account, sync and leaderboard integration (SYNC-01 / #52)', () => 
     await fireEvent.press(screen.getByTestId('leaderboard-game-hexa-fit'));
     await fireEvent.changeText(screen.getByTestId('leaderboard-level-input'), 'fit-01');
     const fitRow = await screen.findByTestId('leaderboard-row-1');
+    const displayedName = screen.getByText('HexaKing');
 
     // Switch to another game to confirm rankings are never mixed
     await fireEvent.press(screen.getByTestId('leaderboard-game-hexa-sort'));
@@ -204,10 +212,12 @@ describe('App account, sync and leaderboard integration (SYNC-01 / #52)', () => 
 
     // Assert
     expect(fitRow).toBeTruthy();
+    expect(displayedName).toBeTruthy();
     expect(emptySort).toBeTruthy();
     expect(transport.scores).toHaveLength(1);
     expect(transport.scores[0]?.gameId).toBe('hexa-fit');
     expect(transport.scores[0]?.levelId).toBe('fit-01');
+    expect(transport.scores[0]?.username).toBe('HexaKing');
   });
 
   it('should_show_localized_error_on_wrong_password_and_allow_sign_out_when_authenticated', async () => {

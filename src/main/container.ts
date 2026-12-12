@@ -45,7 +45,13 @@ import { authorized, realDelay, resilient, traced, type AspectDeps } from './asp
 import { createInputRegistry, createPresenterRegistry, createVariantRegistry } from './variants';
 
 const AUTH_EMAIL_KEY = 'hexablock.auth.email.v1';
+const AUTH_USERNAME_KEY = 'hexablock.auth.username.v1';
 const API_URL_KEY = 'hexablock.api.url.v1';
+
+const deriveDisplayName = (email: string): string => {
+  const local = email.split('@')[0]?.trim() ?? '';
+  return local.length > 0 ? local : email;
+};
 
 const resolveDefaultApiUrl = (): string => {
   const envUrl = typeof process !== 'undefined' ? process.env?.EXPO_PUBLIC_API_URL : undefined;
@@ -147,23 +153,41 @@ export const createContainer = (options: ContainerOptions = {}) => {
     return Object.fromEntries(entries);
   };
 
-  const completeAuth = async (email: string, password: string, mode: 'login' | 'register'): Promise<RemoteUser> => {
-    const auth = mode === 'login' ? await api.login(email, password) : await api.register(email, password);
+  const completeAuth = async (
+    email: string,
+    password: string,
+    mode: 'login' | 'register',
+    username?: string,
+  ): Promise<RemoteUser> => {
+    const auth =
+      mode === 'login'
+        ? await api.login(email, password)
+        : await api.register(email, password, username);
+    const displayName = auth.user.username ?? username?.trim() ?? deriveDisplayName(auth.user.email);
     await session.setToken(auth.accessToken);
     await storage.setItem(AUTH_EMAIL_KEY, auth.user.email);
+    await storage.setItem(AUTH_USERNAME_KEY, displayName);
     await Promise.allSettled([syncAllGames(), refreshRemoteLevels()]);
-    return auth.user;
+    return { ...auth.user, username: displayName };
   };
 
-  const restoreAccount = async (): Promise<{ readonly email?: string; readonly apiUrl: string }> => {
+  const restoreAccount = async (): Promise<{
+    readonly email?: string;
+    readonly username?: string;
+    readonly apiUrl: string;
+  }> => {
     await session.restore();
     const savedUrl = await storage.getItem(API_URL_KEY);
     if (savedUrl !== null && savedUrl.trim().length > 0) {
       currentApiUrl = savedUrl.trim().replace(/\/+$/, '');
     }
     const savedEmail = session.isAuthenticated() ? ((await storage.getItem(AUTH_EMAIL_KEY)) ?? undefined) : undefined;
+    const savedUsername = session.isAuthenticated()
+      ? ((await storage.getItem(AUTH_USERNAME_KEY)) ?? (savedEmail !== undefined ? deriveDisplayName(savedEmail) : undefined))
+      : undefined;
     return {
       ...(savedEmail !== undefined ? { email: savedEmail } : {}),
+      ...(savedUsername !== undefined ? { username: savedUsername } : {}),
       apiUrl: currentApiUrl,
     };
   };
@@ -171,6 +195,7 @@ export const createContainer = (options: ContainerOptions = {}) => {
   const logout = async (): Promise<void> => {
     await session.clear();
     await storage.removeItem(AUTH_EMAIL_KEY);
+    await storage.removeItem(AUTH_USERNAME_KEY);
   };
 
   const getApiUrl = (): string => currentApiUrl;
@@ -199,7 +224,7 @@ export const createContainer = (options: ContainerOptions = {}) => {
     getLeaderboard,
     restoreAccount,
     login: (email: string, password: string) => completeAuth(email, password, 'login'),
-    register: (email: string, password: string) => completeAuth(email, password, 'register'),
+    register: (email: string, password: string, username?: string) => completeAuth(email, password, 'register', username),
     logout,
     syncAllGames,
     refreshRemoteLevels,

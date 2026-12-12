@@ -35,6 +35,13 @@ export const GameSessionScreen = ({ createSession, start, t, onNextLevel, onExit
     );
   }
 
+  const handleExit =
+    onExit === undefined
+      ? undefined
+      : () => {
+          void session.leave().finally(onExit);
+        };
+
   return (
     <GameScreen
       view={view}
@@ -44,7 +51,7 @@ export const GameSessionScreen = ({ createSession, start, t, onNextLevel, onExit
       onRedo={() => void session.redo()}
       onRestart={() => void session.restart()}
       {...(onNextLevel !== undefined && { onNextLevel })}
-      {...(onExit !== undefined && { onExit })}
+      {...(handleExit !== undefined && { onExit: handleExit })}
     />
   );
 };

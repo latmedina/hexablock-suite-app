@@ -57,6 +57,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
   const [progress, setProgress] = useState<Readonly<Record<string, GameProgress>>>({});
   const [sound, setSound] = useState({ musicOn: true, effectsOn: true });
   const [accountEmail, setAccountEmail] = useState<string | undefined>(undefined);
+  const [accountUsername, setAccountUsername] = useState<string | undefined>(undefined);
   const [authLoading, setAuthLoading] = useState(false);
   const [authErrorKey, setAuthErrorKey] = useState<string | undefined>(undefined);
   const [accountStatusKey, setAccountStatusKey] = useState<string | undefined>(undefined);
@@ -97,6 +98,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
       .then(restored => {
         if (!alive) return;
         setAccountEmail(restored.email);
+        setAccountUsername(restored.username);
         setApiUrl(restored.apiUrl);
       })
       .catch(() => undefined);
@@ -160,6 +162,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
           response.entries.map((entry, index) => ({
             rank: index + 1,
             userId: entry.userId,
+            ...(entry.username !== undefined ? { username: entry.username } : {}),
             score: entry.score,
             achievedAt: entry.achievedAt,
           })),
@@ -179,7 +182,12 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
   }, [route.name, container, leaderboardGameId, leaderboardLevelId, leaderboardRefreshNonce]);
 
   const handleAuthSubmit = useCallback(
-    async (credentials: { readonly email: string; readonly password: string; readonly mode: AuthMode }) => {
+    async (credentials: {
+      readonly email: string;
+      readonly password: string;
+      readonly mode: AuthMode;
+      readonly username?: string;
+    }) => {
       if (credentials.email.trim().length === 0 || credentials.password.length === 0) {
         setAuthErrorKey('auth.invalidInput');
         return;
@@ -191,8 +199,9 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
         const user =
           credentials.mode === 'login'
             ? await container.login(credentials.email, credentials.password)
-            : await container.register(credentials.email, credentials.password);
+            : await container.register(credentials.email, credentials.password, credentials.username);
         setAccountEmail(user.email);
+        setAccountUsername(user.username);
         const nextLevels = await loadLevels();
         setLevels(nextLevels);
         await refreshProgressFor(nextLevels);
@@ -229,6 +238,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
     try {
       await container.logout();
       setAccountEmail(undefined);
+      setAccountUsername(undefined);
       setAccountStatusKey(undefined);
       setAuthErrorKey(undefined);
     } finally {
@@ -302,6 +312,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
         <LoginScreen
           t={t}
           {...(accountEmail !== undefined ? { authenticatedEmail: accountEmail } : {})}
+          {...(accountUsername !== undefined ? { authenticatedUsername: accountUsername } : {})}
           loading={authLoading}
           {...(authErrorKey !== undefined ? { errorKey: authErrorKey } : {})}
           {...(accountStatusKey !== undefined ? { statusKey: accountStatusKey } : {})}
@@ -320,6 +331,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
           selectedGameId={leaderboardGameId}
           {...(leaderboardLevelId !== undefined ? { levelId: leaderboardLevelId } : {})}
           entries={leaderboardEntries}
+          {...(accountUsername !== undefined ? { currentUsername: accountUsername } : {})}
           loading={leaderboardLoading}
           {...(leaderboardErrorKey !== undefined ? { errorKey: leaderboardErrorKey } : {})}
           onSelectGame={nextGameId => {
@@ -365,7 +377,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
         gameIds={gameIds}
         t={t}
         best={best}
-        {...(accountEmail !== undefined ? { authenticatedEmail: accountEmail } : {})}
+        {...((accountUsername ?? accountEmail) !== undefined ? { authenticatedEmail: accountUsername ?? accountEmail } : {})}
         onPick={pick}
         onToggleLanguage={toggleLanguage}
         onOpenSettings={() => {

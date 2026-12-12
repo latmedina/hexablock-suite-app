@@ -49,9 +49,20 @@ export class HttpApiClient implements IApiClient {
         : () => baseUrl.replace(/\/+$/, '');
   }
 
-  register(email: string, password: string): Promise<RemoteAuthResponse> {
+  register(
+    email: string,
+    password: string,
+    username?: string,
+  ): Promise<RemoteAuthResponse> {
+    const trimmed = username?.trim();
     return this.request<RemoteAuthResponse>('POST', '/auth/register', {
-      body: { email, password },
+      body: {
+        email,
+        password,
+        ...(trimmed !== undefined && trimmed.length > 0
+          ? { username: trimmed }
+          : {}),
+      },
       auth: false,
     });
   }

@@ -69,6 +69,7 @@ export class GameSessionViewModel {
   private targetReached = false;
   private current: GameScreenView | null = null;
   private busy = false;
+  private left = false;
   private readonly listeners = new Set<Listener>();
 
   constructor(
@@ -107,6 +108,8 @@ export class GameSessionViewModel {
    * candidate. A finished game was already recorded when it ended.
    */
   async leave(): Promise<void> {
+    if (this.left) return;
+    this.left = true;
     const snapshot = this.snapshot;
     if (snapshot === null || snapshot.outcome !== 'playing' || snapshot.levelId !== undefined) return;
     await this.record(snapshot.sessionId);
@@ -176,6 +179,7 @@ export class GameSessionViewModel {
   }
 
   private reset(): void {
+    this.left = false;
     this.selected = null;
     this.hintKey = null;
     this.lastPoints = 0;
