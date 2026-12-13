@@ -11,7 +11,7 @@ import type { GameOutcome } from '../../domain/engine/GameState';
 import type { HexCoord } from '../../domain/geometry/HexCoord';
 import { toKey } from '../../domain/geometry/HexCoord';
 import type { GameId } from '../../domain/IVariantFactory';
-import type { ControlsView, InputAdapterRegistry, PlayerIntent } from '../input/InputAdapter';
+import type { ControlsView, InputAdapterRegistry, ObjectiveView, PlayerIntent } from '../input/InputAdapter';
 import type { BoardViewModel, CellVisual } from '../presenters/CellVisual';
 import { computeBoardTransition, type BoardTransition } from './BoardTransition';
 
@@ -55,6 +55,8 @@ export interface GameScreenView {
   readonly targetReached: boolean;
   /** Live drag placement state: true = valid (green), false = invalid (red), null/undefined = idle. */
   readonly previewValid?: boolean | null;
+  /** Optional level objective progress bar (e.g. Hexa Sort cleared stacks, Hexa Fit placed pieces). */
+  readonly objective?: ObjectiveView | null;
   /** Latest visual transition (cleared lines, stack transfers, tile merges) for board animations. */
   readonly lastTransition?: BoardTransition | null;
 }
@@ -159,6 +161,7 @@ export class GameSessionViewModel {
         return;
       }
       const prevBoard = this.board.view(snapshot);
+      const prevState = snapshot.state;
       const out = await this.useCases.applyMove.execute({ sessionId: snapshot.sessionId, move: result.move });
       this.snapshot = out.snapshot;
       if (out.ok) this.onEvents?.(out.events);
@@ -168,12 +171,15 @@ export class GameSessionViewModel {
         this.hintKey = null;
         this.lastPoints = out.points;
         this.lastEvents = out.events.map(event => event.type);
+        const adapter = this.inputs.get(out.snapshot.gameId);
+        const playback = adapter.playback?.(prevState, out.snapshot.state) ?? [];
         this.lastTransition = computeBoardTransition(
           ++this.transitionSeq,
           prevBoard,
           this.board.view(out.snapshot),
           out.events,
           out.points,
+          playback,
         );
         if (out.events.some(event => event.type === 'TargetReached')) this.targetReached = true;
       } else {
@@ -285,6 +291,7 @@ export class GameSessionViewModel {
       lastEvents: this.lastEvents,
       targetReached: this.targetReached,
       previewValid,
+      objective: adapter.objective?.(snapshot.state) ?? null,
       lastTransition: this.lastTransition,
     };
     for (const listener of this.listeners) listener(this.current);

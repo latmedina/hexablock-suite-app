@@ -21,6 +21,49 @@ export interface StackTransferEffect {
   readonly count: number;
 }
 
+export type PlaybackAction =
+  | {
+      readonly kind: 'place';
+      readonly at: HexCoord;
+      readonly color: ColorToken;
+      readonly count: number;
+    }
+  | {
+      readonly kind: 'transfer';
+      readonly from: HexCoord;
+      readonly to: HexCoord;
+      readonly color: ColorToken;
+      readonly count: number;
+      /** Visible stack height on `from` before this transfer starts. */
+      readonly fromHeightBefore: number;
+      /** Visible stack height on `to` before this transfer starts. */
+      readonly toHeightBefore: number;
+    }
+  | {
+      readonly kind: 'clear';
+      readonly at: HexCoord;
+      readonly color: ColorToken;
+      readonly count: number;
+      /** Visible stack height on `at` before this clear pops off. */
+      readonly heightBefore: number;
+    };
+
+/**
+ * One atomic visual step in a multi-stage animation sequence (e.g. Hexa Sort placement ->
+ * tile-by-tile 3D flip transfer -> top-down 10-stack pop clear).
+ * `frames` holds progressive board snapshots so source stacks shrink and target stacks grow
+ * in sync with the flying/popping tiles.
+ */
+export interface BoardPlaybackStep {
+  readonly boardBefore: BoardViewModel;
+  readonly boardAfter: BoardViewModel;
+  /** Progressive board frames from start (0) to end (n) of this single step. */
+  readonly frames: readonly BoardViewModel[];
+  readonly action: PlaybackAction;
+  /** Updated objective progress shown once this step completes (e.g. Sort goalsAfter). */
+  readonly objectiveCurrent?: number;
+}
+
 /**
  * Pure, framework-free description of what visually changed on a single applied move.
  * Computed generically from before/after BoardViewModels + domain GameEvents so every
@@ -30,6 +73,8 @@ export interface BoardTransition {
   readonly id: number;
   readonly bursts: readonly CellBurstEffect[];
   readonly transfers: readonly StackTransferEffect[];
+  /** Optional ordered step-by-step choreography for multi-stage cascades. */
+  readonly playback?: readonly BoardPlaybackStep[];
   readonly points: number;
   readonly bannerKey?: string;
   readonly bannerValue?: number;
@@ -74,6 +119,7 @@ export const computeBoardTransition = (
   next: BoardViewModel,
   events: readonly GameEvent[],
   points: number,
+  playback: readonly BoardPlaybackStep[] = [],
 ): BoardTransition | null => {
   if (prev === null || events.length === 0) return null;
 
@@ -149,7 +195,7 @@ export const computeBoardTransition = (
     }
   }
 
-  // Pair shrinking stacks with nearest growing stacks to animate flying chips during unstacking.
+  // Pair shrinking stacks with nearest growing stacks as fallback when no playback steps exist.
   const transfers: StackTransferEffect[] = [];
   if (donors.length > 0 && receivers.length > 0) {
     for (const donor of donors) {
@@ -192,7 +238,13 @@ export const computeBoardTransition = (
     bannerKey = 'fx.stackMerged';
   }
 
-  if (bursts.length === 0 && transfers.length === 0 && points <= 0 && bannerKey === undefined) {
+  if (
+    bursts.length === 0 &&
+    transfers.length === 0 &&
+    playback.length === 0 &&
+    points <= 0 &&
+    bannerKey === undefined
+  ) {
     return null;
   }
 
@@ -200,6 +252,7 @@ export const computeBoardTransition = (
     id,
     bursts,
     transfers,
+    ...(playback.length > 0 ? { playback } : {}),
     points,
     ...(bannerKey !== undefined ? { bannerKey } : {}),
     ...(bannerValue !== undefined ? { bannerValue } : {}),

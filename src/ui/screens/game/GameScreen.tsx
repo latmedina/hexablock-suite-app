@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ControlsView, MiniBoardView, PlayerIntent } from '../../../adapters/input/InputAdapter';
+import type { BoardViewModel } from '../../../adapters/presenters/CellVisual';
+import type { BoardPlaybackStep } from '../../../adapters/viewmodels/BoardTransition';
 import type { GameScreenView } from '../../../adapters/viewmodels/GameSessionViewModel';
 import type { HexCoord, HexDirection } from '../../../domain/geometry/HexCoord';
 import {
@@ -43,6 +45,12 @@ interface DragState {
   readonly y: number;
 }
 
+interface PlaybackState {
+  readonly step: BoardPlaybackStep;
+  readonly board: BoardViewModel;
+  readonly objectiveCurrent?: number;
+}
+
 const BOARD_CELL_SIZE = 32;
 const DRAG_LIFT_Y = 56;
 const GHOST_PIECE_SIZE = 84;
@@ -56,6 +64,14 @@ const DIRECTION_ARROWS: Readonly<Record<HexDirection, string>> = {
   W: '←',
   SW: '↙',
   SE: '↘',
+};
+
+const stepDurationMs = (step: BoardPlaybackStep): number => {
+  if (step.action.kind === 'place') return 160;
+  if (step.action.kind === 'transfer') {
+    return Math.min(620, 280 + step.action.count * 62);
+  }
+  return Math.min(760, 340 + step.action.count * 42);
 };
 
 const Button = ({
@@ -155,21 +171,24 @@ const Controls = ({
 /**
  * The one game screen for every variant (UI-04). Draws a GameScreenView with full touch gestures
  * (borderless drag-and-drop with live green/red hex previews on the board for tray & offer games,
- * 6-direction swipe on the board for slide games) and animated feedback for clears, unstacking
- * and merges. Never asks which game runs.
+ * 6-direction swipe on the board for slide games), optional level objective HUD bar, and smooth
+ * step-by-step playback animations. Never asks which game runs.
  */
 export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRestart, onNextLevel, onExit }: GameScreenProps) => {
   const [targetSeen, setTargetSeen] = useState(false);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [swipeHint, setSwipeHint] = useState<HexDirection | null>(null);
   const [boardSize, setBoardSize] = useState<{ readonly width: number; readonly height: number }>({ width: 0, height: 0 });
+  const [playback, setPlayback] = useState<PlaybackState | null>(null);
 
   const screenRef = useRef<ComponentRef<typeof View>>(null);
   const boardRef = useRef<ComponentRef<typeof View>>(null);
   const screenOriginRef = useRef<{ readonly x: number; readonly y: number }>({ x: 0, y: 0 });
   const boardRectRef = useRef<Rect>({ x: 0, y: 0, width: 0, height: 0 });
   const scoreScale = useRef(new Animated.Value(1)).current;
+  const stepProgress = useRef(new Animated.Value(0)).current;
   const prevScoreRef = useRef(view.score);
+  const playedTransitionIdRef = useRef<number | null>(null);
 
   const bounds = useMemo(
     () => boardBounds(view.board.cells.map(cell => cell.coord), BOARD_CELL_SIZE),
@@ -197,6 +216,101 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
     prevScoreRef.current = view.score;
     return undefined;
   }, [view.score, scoreScale]);
+
+  /**
+   * Step-by-step cascade choreography (e.g. Hexa Sort placement -> tile-by-tile 3D flipping
+   * transfer -> top-down 10-stack pop clear). Runs only on a real laid-out screen (`width > 0`)
+   * so headless Jest tests stay instantaneous and deterministic.
+   */
+  useEffect(() => {
+    const transition = view.lastTransition;
+    const steps = transition?.playback;
+    if (transition == null || steps === undefined || steps.length === 0 || boardSize.width <= 0) {
+      setPlayback(null);
+      return;
+    }
+    if (playedTransitionIdRef.current === transition.id) {
+      return;
+    }
+    playedTransitionIdRef.current = transition.id;
+
+    let alive = true;
+    let activeAnim: Animated.CompositeAnimation | null = null;
+    let stepTimers: ReturnType<typeof setTimeout>[] = [];
+
+    const cleanupStepTimers = () => {
+      for (const timer of stepTimers) clearTimeout(timer);
+      stepTimers = [];
+    };
+
+    const runStep = (index: number) => {
+      if (!alive) return;
+      if (index >= steps.length) {
+        cleanupStepTimers();
+        setPlayback(null);
+        return;
+      }
+
+      const step = steps[index]!;
+      const duration = stepDurationMs(step);
+      const startBoard = step.action.kind === 'place' ? step.boardAfter : step.boardBefore;
+      const prevObjective = index > 0 ? steps[index - 1]?.objectiveCurrent : step.objectiveCurrent;
+
+      setPlayback({
+        step,
+        board: startBoard,
+        ...(prevObjective !== undefined ? { objectiveCurrent: prevObjective } : {}),
+      });
+
+      cleanupStepTimers();
+      stepProgress.setValue(0);
+
+      if (step.frames.length > 0 && step.action.kind !== 'place') {
+        const startFrac = step.action.kind === 'clear' ? 0.18 : 0.12;
+        const spanFrac = step.action.kind === 'clear' ? 0.72 : 0.78;
+        const total = step.frames.length;
+        for (let frameIdx = 0; frameIdx < total; frameIdx += 1) {
+          const delay = Math.round(duration * (startFrac + ((frameIdx + 1) / total) * spanFrac));
+          const frameBoard = step.frames[frameIdx] ?? step.boardAfter;
+          const objNow = frameIdx === total - 1 ? step.objectiveCurrent : prevObjective;
+          const timer = setTimeout(() => {
+            if (!alive) return;
+            setPlayback({
+              step,
+              board: frameBoard,
+              ...(objNow !== undefined ? { objectiveCurrent: objNow } : {}),
+            });
+          }, delay);
+          stepTimers.push(timer);
+        }
+      }
+
+      activeAnim = Animated.timing(stepProgress, {
+        toValue: 1,
+        duration,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      });
+
+      activeAnim.start(({ finished }) => {
+        if (!alive) return;
+        cleanupStepTimers();
+        if (finished) {
+          runStep(index + 1);
+        } else {
+          setPlayback(null);
+        }
+      });
+    };
+
+    runStep(0);
+
+    return () => {
+      alive = false;
+      cleanupStepTimers();
+      activeAnim?.stop();
+    };
+  }, [view.lastTransition, boardSize.width, stepProgress]);
 
   const measureRects = useCallback(() => {
     screenRef.current?.measureInWindow?.((x: number, y: number) => {
@@ -262,6 +376,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
 
   const handleTrayDragStart = useCallback(
     (index: number, pageX: number, pageY: number) => {
+      setPlayback(null);
       measureRects();
       const { controls } = latestRef.current.view;
       if (controls.kind !== 'tray') return;
@@ -292,6 +407,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
 
   const handleOfferDragStart = useCallback(
     (pageX: number, pageY: number) => {
+      setPlayback(null);
       measureRects();
       const { controls } = latestRef.current.view;
       if (controls.kind !== 'offer') return;
@@ -337,6 +453,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
       },
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
+        setPlayback(null);
         measureRects();
       },
       onPanResponderMove: (event, gesture) => {
@@ -373,7 +490,16 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
     }),
   ).current;
 
-  const finished = view.outcome !== 'playing';
+  const isPlayingSequence = playback !== null;
+  const displayedBoard = playback !== null && drag === null ? playback.board : view.board;
+  const objective = view.objective ?? null;
+  const objectiveCurrent =
+    objective !== null ? (playback?.objectiveCurrent ?? objective.current) : 0;
+  const objectivePct =
+    objective !== null && objective.target > 0
+      ? Math.min(100, Math.round((objectiveCurrent / objective.target) * 100))
+      : 0;
+  const finished = view.outcome !== 'playing' && !isPlayingSequence;
 
   return (
     <View
@@ -402,6 +528,26 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
         <Button id="game-restart" text={t('game.restart')} onPress={onRestart} />
       </View>
 
+      {objective !== null && (
+        <View style={styles.objectiveCard} testID="game-objective">
+          <View style={styles.objectiveRow}>
+            <Text style={styles.objectiveLabel}>{`🎯 ${t(objective.labelKey)}`}</Text>
+            <Text testID="game-objective-count" style={styles.objectiveCount}>
+              {`${objectiveCurrent} / ${objective.target}`}
+            </Text>
+          </View>
+          <View style={styles.objectiveTrack}>
+            <View
+              style={[
+                styles.objectiveFill,
+                { width: `${objectivePct}%` },
+                objectiveCurrent >= objective.target && styles.objectiveComplete,
+              ]}
+            />
+          </View>
+        </View>
+      )}
+
       <View style={styles.boardStage}>
         <View
           ref={boardRef}
@@ -420,9 +566,11 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
           }}
           {...boardPanResponder.panHandlers}
         >
-          <BoardRenderer viewModel={view.board} cellSize={BOARD_CELL_SIZE} onCellPress={coord => onIntent({ type: 'pressCell', coord })} />
+          <BoardRenderer viewModel={displayedBoard} cellSize={BOARD_CELL_SIZE} onCellPress={coord => onIntent({ type: 'pressCell', coord })} />
           <BoardAnimationOverlay
             transition={view.lastTransition}
+            activeStep={playback?.step ?? null}
+            stepProgress={playback !== null ? stepProgress : null}
             container={boardSize}
             bounds={bounds}
             cellSize={BOARD_CELL_SIZE}
@@ -544,6 +692,21 @@ const styles = StyleSheet.create({
   levelBadge: { backgroundColor: '#eff6ff', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   levelBadgeText: { fontSize: 10, fontWeight: '800', color: '#1d4ed8' },
   scoreValue: { fontSize: 26, fontWeight: '800', color: '#0f172a' },
+  objectiveCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 6,
+    borderWidth: 1.5,
+    borderColor: '#dde4ee',
+  },
+  objectiveRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  objectiveLabel: { fontSize: 13, fontWeight: '700', color: '#334155' },
+  objectiveCount: { fontSize: 14, fontWeight: '800', color: '#1e88e5' },
+  objectiveTrack: { height: 8, borderRadius: 4, backgroundColor: '#e2e8f0', overflow: 'hidden' },
+  objectiveFill: { height: 8, borderRadius: 4, backgroundColor: '#f59e0b' },
+  objectiveComplete: { backgroundColor: '#16a34a' },
   boardStage: {
     flex: 1,
     minHeight: 240,
