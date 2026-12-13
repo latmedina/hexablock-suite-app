@@ -51,9 +51,11 @@ const deriveDisplayName = (email: string): string => {
   return local.length > 0 ? local : email;
 };
 
+const DEFAULT_PUBLIC_API_URL = 'https://hexablock-suite-api.onrender.com';
+
 const resolveDefaultApiUrl = (): string => {
   const envUrl = typeof process !== 'undefined' ? process.env?.EXPO_PUBLIC_API_URL : undefined;
-  return envUrl !== undefined && envUrl.trim().length > 0 ? envUrl.trim().replace(/\/+$/, '') : 'http://localhost:3000';
+  return envUrl !== undefined && envUrl.trim().length > 0 ? envUrl.trim().replace(/\/+$/, '') : DEFAULT_PUBLIC_API_URL;
 };
 
 /**
@@ -69,7 +71,7 @@ export interface ContainerOptions {
   readonly levels?: ILevelRepository<LevelDefinition<unknown>>;
   /** Where progress is kept: AsyncStorage in the app, memory in tests (the default). */
   readonly storage?: IKeyValueStorage;
-  /** REST API base URL (defaults to EXPO_PUBLIC_API_URL or http://localhost:3000). */
+  /** REST API base URL (defaults to EXPO_PUBLIC_API_URL or the deployed Render API). */
   readonly apiBaseUrl?: string;
   /** HTTP transport (FetchHttpTransport in the app, fake transport in tests). */
   readonly transport?: IHttpTransport;

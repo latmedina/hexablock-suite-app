@@ -197,7 +197,7 @@ export const authorized = <TIn, TOut>(
 
 - **Node.js 22+** and **npm 10+**
 - **Expo Go** on Android/iOS or an Android emulator
-- *(Optional, for login / cloud sync / global leaderboard)* **[hexablock-suite-api](https://github.com/latmedina/hexablock-suite-api)** running locally or via Docker
+- *(Optional, for local backend development)* **[hexablock-suite-api](https://github.com/latmedina/hexablock-suite-api)** — by default the app connects to the deployed public API at **`https://hexablock-suite-api.onrender.com`** (Swagger UI: **`https://hexablock-suite-api.onrender.com/docs`**)
 
 ### Run locally
 
@@ -207,7 +207,7 @@ npm start
 ```
 
 - Scan the QR code with **Expo Go** (or press `a` for Android emulator).
-- To connect a real phone to a local backend instance, either set `EXPO_PUBLIC_API_URL=http://<YOUR_LAN_IP>:3000` before `npm start` or edit **Settings → API server URL** directly inside the app.
+- Account login, cloud progress sync, and global leaderboards work out of the box against the public Render API (`https://hexablock-suite-api.onrender.com`). To target a local backend instance instead, set `EXPO_PUBLIC_API_URL=http://<YOUR_LAN_IP>:3000` before `npm start` or update **Settings → API server URL** directly inside the app.
 
 ## Running Tests
 
