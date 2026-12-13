@@ -34,6 +34,6 @@ Status: `todo` · `doing` · `done`
 | RNF05 | Unit (AAA, should_X_when_Y), integration, UI, Pact tests in CI (3.6) | all | everyone | done (3-layer Test API + Object Mother across core suites, CI green) |
 | RNF06 | Class, Clean layers and extensibility diagrams in `docs/diagrams` (4) | P10 | see plan | done (`.dot`/`.drawio` + `.png`) |
 | RNF07 | `docs/EXTENSIBILITY.md` with real class names (3.1) | P10 | @latmedina | done (`docs/EXTENSIBILITY.md` + 5th variant test) |
-| RNF08 | README in English with all sections (6) | P10 | everyone | doing (final polish + screenshots pending) |
-| RNF09 | `AI_USAGE.md` with literal prompts per entry (7) | all | everyone | doing (`Critical evaluation` pending at delivery) |
+| RNF08 | README in English with all sections (6) | P10 | everyone | done (complete with demos, patterns, SOLID, AOP, 3-layer tests) |
+| RNF09 | `AI_USAGE.md` with literal prompts per entry (7) | all | everyone | done (complete log + Critical evaluation) |
 | RNF10 | APK release with the 4 variants (8) | REL-01 | @latmedina | todo (EAS Build + GitHub Release `v1.0.0`) |
