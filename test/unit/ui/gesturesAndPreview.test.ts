@@ -1,7 +1,11 @@
+import { computeBoardTransition } from '../../../src/adapters/viewmodels/BoardTransition';
+import type { BoardViewModel } from '../../../src/adapters/presenters/CellVisual';
+import { HexagonShape } from '../../../src/domain/board/HexagonShape';
 import { createContainer } from '../../../src/main/container';
 import {
   boardBounds,
   hexToPixel,
+  hexToScreenPoint,
   pixelToHex,
   screenPointToHex,
   swipeToHexDirection,
@@ -74,6 +78,97 @@ describe('hexLayout drag/swipe geometry (#44)', () => {
 
     // Assert
     expect(result).toBeNull();
+  });
+
+  it('should_round_trip_hex_to_screen_point_and_back_when_letterboxed_in_container', () => {
+    // Arrange
+    const coords: readonly HexCoord[] = [
+      { q: 0, r: 0 },
+      { q: 1, r: -1 },
+      { q: -1, r: 1 },
+      { q: 0, r: 1 },
+    ];
+    const size = 32;
+    const bounds = boardBounds(coords, size);
+    const container = { width: 360, height: 280 };
+
+    // Act & Assert
+    for (const coord of coords) {
+      const projected = hexToScreenPoint(coord, container, bounds, size);
+      expect(projected).not.toBeNull();
+      expect(screenPointToHex({ x: projected!.x, y: projected!.y }, container, bounds, size)).toEqual(coord);
+    }
+  });
+});
+
+describe('computeBoardTransition animation diffs (lines, unstacking, merges)', () => {
+  const makeBoard = (cells: BoardViewModel['cells']): BoardViewModel => ({
+    shape: new HexagonShape(2),
+    cells,
+  });
+
+  it('should_emit_cleared_bursts_and_line_banner_when_line_is_cleared', () => {
+    // Arrange
+    const prev = makeBoard([
+      { coord: { q: 0, r: 0 }, visual: { kind: 'fill', color: 'red' } },
+      { coord: { q: 1, r: 0 }, visual: { kind: 'fill', color: 'blue' } },
+    ]);
+    const next = makeBoard([
+      { coord: { q: 0, r: 0 }, visual: { kind: 'empty' } },
+      { coord: { q: 1, r: 0 }, visual: { kind: 'empty' } },
+    ]);
+
+    // Act
+    const fx = computeBoardTransition(1, prev, next, [{ type: 'LineCleared', lines: 2, cells: 2 }], 60);
+
+    // Assert
+    expect(fx).not.toBeNull();
+    expect(fx?.bursts.filter(b => b.kind === 'cleared')).toHaveLength(2);
+    expect(fx?.bannerKey).toBe('fx.comboLines');
+    expect(fx?.bannerValue).toBe(2);
+  });
+
+  it('should_emit_flying_chip_transfers_when_stacks_unstack_and_merge_in_hexa_sort', () => {
+    // Arrange
+    const prev = makeBoard([
+      { coord: { q: 0, r: 0 }, visual: { kind: 'stack', layers: ['red', 'red'], label: '2' } },
+      { coord: { q: 1, r: 0 }, visual: { kind: 'stack', layers: ['red', 'red', 'red'], label: '3' } },
+    ]);
+    const next = makeBoard([
+      { coord: { q: 0, r: 0 }, visual: { kind: 'empty' } },
+      { coord: { q: 1, r: 0 }, visual: { kind: 'stack', layers: ['red', 'red', 'red', 'red', 'red'], label: '5' } },
+    ]);
+
+    // Act
+    const fx = computeBoardTransition(2, prev, next, [{ type: 'StackMerged', color: 'red', size: 5 }], 0);
+
+    // Assert
+    expect(fx).not.toBeNull();
+    expect(fx?.transfers).toHaveLength(1);
+    expect(fx?.transfers[0]?.from).toEqual({ q: 0, r: 0 });
+    expect(fx?.transfers[0]?.to).toEqual({ q: 1, r: 0 });
+    expect(fx?.bannerKey).toBe('fx.stackMerged');
+  });
+
+  it('should_emit_merged_burst_and_tile_banner_when_tiles_merge_in_hexa_merge', () => {
+    // Arrange
+    const prev = makeBoard([
+      { coord: { q: 0, r: 0 }, visual: { kind: 'fill', color: 'tile-4', label: '4' } },
+      { coord: { q: 1, r: 0 }, visual: { kind: 'fill', color: 'tile-4', label: '4' } },
+    ]);
+    const next = makeBoard([
+      { coord: { q: 0, r: 0 }, visual: { kind: 'empty' } },
+      { coord: { q: 1, r: 0 }, visual: { kind: 'fill', color: 'tile-8', label: '8' } },
+    ]);
+
+    // Act
+    const fx = computeBoardTransition(3, prev, next, [{ type: 'TileMerged', value: 8 }], 8);
+
+    // Assert
+    expect(fx).not.toBeNull();
+    expect(fx?.bursts.some(b => b.kind === 'merged' && toKey(b.coord) === '1,0')).toBe(true);
+    expect(fx?.bannerKey).toBe('fx.tileMerged');
+    expect(fx?.bannerValue).toBe(8);
   });
 });
 

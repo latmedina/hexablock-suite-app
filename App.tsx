@@ -408,4 +408,4 @@ export default function App() {
 }
 
 /** Keeps content below the status bar / notch without an extra safe-area dependency. */
-const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: '#f4f6fa', paddingTop: Platform.OS === 'ios' ? 50 : 28 } });
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: '#eef2f7', paddingTop: Platform.OS === 'ios' ? 50 : 28 } });
