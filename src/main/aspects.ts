@@ -25,7 +25,11 @@ export const resilient = <TIn, TOut>(
   retry: RetryOptions = { attempts: 3, baseDelayMs: 300 },
 ): IUseCase<TIn, TOut> => traced(new RetryUseCaseDecorator(useCase, retry, deps.delay), name, deps);
 
-/** traced + authorization guard + retry: for authenticated API use cases (SyncProgress, SubmitScore). */
+/**
+ * S-T-A-S Composition Root order (Seemann Cap. 10):
+ *   Authorization (outermost) -> Logging -> Profiling -> Retry -> UseCase
+ * Rejects unauthenticated calls before logging, profiling, or retrying.
+ */
 export const authorized = <TIn, TOut>(
   useCase: IUseCase<TIn, TOut>,
   session: ISession,
@@ -33,6 +37,9 @@ export const authorized = <TIn, TOut>(
   deps: AspectDeps,
   retry: RetryOptions = { attempts: 2, baseDelayMs: 200 },
 ): IUseCase<TIn, TOut> =>
-  traced(new AuthorizationUseCaseDecorator(new RetryUseCaseDecorator(useCase, retry, deps.delay), session), name, deps);
+  new AuthorizationUseCaseDecorator(
+    traced(new RetryUseCaseDecorator(useCase, retry, deps.delay), name, deps),
+    session,
+  );
 
 export const realDelay: IDelay = { wait: ms => new Promise(resolve => setTimeout(resolve, ms)) };

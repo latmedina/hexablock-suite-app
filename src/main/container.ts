@@ -16,13 +16,11 @@ import type {
   RemoteUser,
 } from '../application/ports';
 import type { IDelay } from '../application/ports/aspects';
-import type { IUseCase } from '../application/use-cases/IUseCase';
 import {
   ApplyMoveUseCase,
   RedoMoveUseCase,
   StartGameUseCase,
   UndoMoveUseCase,
-  type SessionInput,
 } from '../application/use-cases/game/GameUseCases';
 import { GetGameProgressUseCase } from '../application/use-cases/progress/GetGameProgressUseCase';
 import { RecordGameResultUseCase } from '../application/use-cases/progress/RecordGameResultUseCase';
@@ -32,8 +30,8 @@ import {
   SubmitLeaderboardScoreUseCase,
   SyncProgressUseCase,
 } from '../application/use-cases/sync/SyncProgressUseCase';
+import { SyncResultUseCaseDecorator } from '../application/use-cases/sync/SyncResultUseCaseDecorator';
 import type { LevelDefinition } from '../domain/IVariantFactory';
-import type { ProgressSnapshot } from '../domain/scoring/IProgressModel';
 import { FetchHttpTransport } from '../infrastructure/http/FetchHttpTransport';
 import { InMemoryTokenStore, KeyValueTokenStore } from '../infrastructure/http/SecureTokenStore';
 import { BundledLevelRepository } from '../infrastructure/levels/BundledLevelRepository';
@@ -107,23 +105,12 @@ export const createContainer = (options: ContainerOptions = {}) => {
   const submitScore = authorized(new SubmitLeaderboardScoreUseCase(api), session, 'SubmitLeaderboardScore', deps);
   const getLeaderboard = resilient(new GetLeaderboardUseCase(api), 'GetLeaderboard', deps, { attempts: 2, baseDelayMs: 200 });
 
-  const localRecordResult = traced(new RecordGameResultUseCase(sessions, catalog, saveProgress), 'RecordGameResult', deps);
-  const recordResult: IUseCase<SessionInput, ProgressSnapshot | undefined> = {
-    async execute(input) {
-      const saved = await localRecordResult.execute(input);
-      if (saved !== undefined && session.isAuthenticated()) {
-        await Promise.allSettled([
-          syncProgress.execute({ gameId: saved.gameId }),
-          submitScore.execute({
-            gameId: saved.gameId,
-            ...(saved.levelId !== undefined ? { levelId: saved.levelId } : {}),
-            score: saved.score,
-          }),
-        ]);
-      }
-      return saved;
-    },
-  };
+  const recordResult = new SyncResultUseCaseDecorator(
+    traced(new RecordGameResultUseCase(sessions, catalog, saveProgress), 'RecordGameResult', deps),
+    session,
+    syncProgress,
+    submitScore,
+  );
 
   const game = {
     startGame: traced(new StartGameUseCase(catalog, sessions, clock, ids), 'StartGame', deps),
