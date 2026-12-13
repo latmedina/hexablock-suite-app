@@ -13,6 +13,7 @@ import { toKey } from '../../domain/geometry/HexCoord';
 import type { GameId } from '../../domain/IVariantFactory';
 import type { ControlsView, InputAdapterRegistry, PlayerIntent } from '../input/InputAdapter';
 import type { BoardViewModel, CellVisual } from '../presenters/CellVisual';
+import { computeBoardTransition, type BoardTransition } from './BoardTransition';
 
 /** The four game use cases, already wrapped by the aspects in src/main/container.ts. */
 export interface GameSessionUseCases {
@@ -54,6 +55,8 @@ export interface GameScreenView {
   readonly targetReached: boolean;
   /** Live drag placement state: true = valid (green), false = invalid (red), null/undefined = idle. */
   readonly previewValid?: boolean | null;
+  /** Latest visual transition (cleared lines, stack transfers, tile merges) for board animations. */
+  readonly lastTransition?: BoardTransition | null;
 }
 
 type Listener = (view: GameScreenView) => void;
@@ -71,6 +74,8 @@ export class GameSessionViewModel {
   private hintKey: string | null = null;
   private lastPoints = 0;
   private lastEvents: readonly GameEvent['type'][] = [];
+  private lastTransition: BoardTransition | null = null;
+  private transitionSeq = 0;
   private targetReached = false;
   private current: GameScreenView | null = null;
   private busy = false;
@@ -133,6 +138,7 @@ export class GameSessionViewModel {
     }
     this.previewTarget = next;
     if (index !== null) this.selected = index;
+    if (next !== null && this.hintKey !== null) this.hintKey = null;
     this.publish();
   }
 
@@ -152,6 +158,7 @@ export class GameSessionViewModel {
         this.hintKey = result.key;
         return;
       }
+      const prevBoard = this.board.view(snapshot);
       const out = await this.useCases.applyMove.execute({ sessionId: snapshot.sessionId, move: result.move });
       this.snapshot = out.snapshot;
       if (out.ok) this.onEvents?.(out.events);
@@ -161,11 +168,19 @@ export class GameSessionViewModel {
         this.hintKey = null;
         this.lastPoints = out.points;
         this.lastEvents = out.events.map(event => event.type);
+        this.lastTransition = computeBoardTransition(
+          ++this.transitionSeq,
+          prevBoard,
+          this.board.view(out.snapshot),
+          out.events,
+          out.points,
+        );
         if (out.events.some(event => event.type === 'TargetReached')) this.targetReached = true;
       } else {
         this.hintKey = out.reason;
         this.lastPoints = 0;
         this.lastEvents = [];
+        this.lastTransition = null;
       }
     });
   }
@@ -187,6 +202,7 @@ export class GameSessionViewModel {
       this.hintKey = null;
       this.lastPoints = 0;
       this.lastEvents = [event];
+      this.lastTransition = null;
       this.onEvents?.([{ type: event }]);
     });
   }
@@ -207,6 +223,7 @@ export class GameSessionViewModel {
     this.hintKey = null;
     this.lastPoints = 0;
     this.lastEvents = [];
+    this.lastTransition = null;
     this.targetReached = false;
   }
 
@@ -268,6 +285,7 @@ export class GameSessionViewModel {
       lastEvents: this.lastEvents,
       targetReached: this.targetReached,
       previewValid,
+      lastTransition: this.lastTransition,
     };
     for (const listener of this.listeners) listener(this.current);
   }

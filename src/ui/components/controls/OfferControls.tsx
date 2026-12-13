@@ -39,17 +39,17 @@ export const OfferControls = ({
 );
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
   badge: {
-    width: 76,
-    height: 76,
-    borderRadius: 16,
+    width: 78,
+    height: 78,
+    borderRadius: 18,
     borderWidth: 2,
-    borderColor: '#c5cad3',
-    backgroundColor: '#ffffff',
+    borderColor: '#cbd5e1',
+    backgroundColor: '#f8fafc',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dragging: { opacity: 0.35, borderStyle: 'dashed' },
-  caption: { fontSize: 16, color: '#3e4651' },
+  dragging: { opacity: 0.3, borderStyle: 'dashed' },
+  caption: { fontSize: 14, fontWeight: '600', color: '#475569', flexShrink: 1 },
 });
