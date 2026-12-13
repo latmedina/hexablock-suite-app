@@ -1,0 +1,43 @@
+// HexaBlock Suite — extensibility diagram (editable source). Render: dot -Tpng -Gdpi=180 extensibility.dot -o extensibility.png
+digraph ext {
+  graph [rankdir=TB, compound=true, fontname="Helvetica", fontsize=12, pad=0.35, nodesep=0.35, ranksep=0.6,
+         label="One engine in the centre, every game is an extension.\nA 5th game implements the highlighted interfaces in a new folder and adds one register line.", labelloc=t];
+  node [fontname="Helvetica", fontsize=10.5, shape=box, style="rounded,filled", fillcolor=white, color="#555555"];
+  edge [color="#555555", fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_core { label="Generic core — never edited for a new game"; style="rounded,filled"; fillcolor="#eef4ff"; color="#2563eb"; fontcolor="#1d4ed8";
+    UC     [label="Generic use cases\n+ AOP aspects"];
+    Engine [label="GameEngine<TCell, TMove, TState>\nTurnTemplate (Template Method)", penwidth=2, color="#2563eb"];
+    Board  [label="HexBoard<TCell>\nHexGeometry"];
+    Render [label="BoardRenderer\n(sees CellVisual only)"];
+    {rank=same; UC; Engine; Board; Render}
+    UC -> Engine; Engine -> Board;
+  }
+  subgraph cluster_ext { label="Extension points"; style="rounded,filled"; fillcolor="#fff7d6"; color="#b45309"; fontcolor="#92400e";
+    F [label="IVariantFactory\n(Abstract Factory)", fillcolor="#fde68a"];
+    R [label="IGameRules\n(Strategy)", fillcolor="#fde68a"];
+    S [label="IScoringPolicy\n(Strategy)", fillcolor="#fde68a"];
+    P [label="ICellPresenter\n(render contract)", fillcolor="#fde68a"];
+    H [label="IHistoryPolicy\nchoose: none · 1 · unlimited"];
+    Sh [label="IBoardShape\nHexagonShape · CustomShape"];
+    {rank=same; F; R; S; P; H; Sh}
+  }
+  subgraph cluster_games { label="Games = folders in src/domain/variants/"; style="rounded"; color="#9ca3af"; fontcolor="#4b5563";
+    Lines [label="hexa-lines\nTCell = Color", color="#2563eb"];
+    Merge [label="hexa-merge\nTCell = Tile", color="#2563eb"];
+    Fit   [label="hexa-fit\nTCell = PieceId", color="#16a34a"];
+    Sort  [label="hexa-sort\nTCell = ColorStack", color="#ea580c"];
+    Fill  [label="hexa-fill (5th)\nnew folder only", style="rounded,dashed,filled", color="#b45309"];
+    {rank=same; Lines; Merge; Fit; Sort; Fill}
+  }
+  Reg [label="src/main/variants.ts\nregistry.register(new XFactory())", shape=note, fillcolor="#f3f4f6"];
+
+  Engine -> R [lhead=cluster_ext, label="depends on interfaces only"];
+  Render -> P [style=dotted];
+  Lines -> R [lhead=cluster_ext, style=dashed, arrowhead=empty];
+  Merge -> R [lhead=cluster_ext, style=dashed, arrowhead=empty];
+  Fit -> S [lhead=cluster_ext, style=dashed, arrowhead=empty];
+  Sort -> P [lhead=cluster_ext, style=dashed, arrowhead=empty];
+  Fill -> P [lhead=cluster_ext, style=dashed, arrowhead=empty, color="#b45309", label="implements"];
+  Reg -> Fill [label="1 line per game", color="#b45309"];
+}

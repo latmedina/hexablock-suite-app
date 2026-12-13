@@ -1,18 +1,36 @@
-import type { IBoardShape } from './board/IHexBoard';
-import type { IGameRules } from './engine/IGameRules';
-import type { IPieceSource } from './pieces/IPieceSource';
+import type { GameEngine } from './engine/GameEngine';
+import type { GameState } from './engine/GameState';
+import type { IClock } from './time/IClock';
 import type { IProgressModel } from './scoring/IProgressModel';
-import type { IScoringPolicy } from './scoring/IScoringPolicy';
+
+export type GameId = 'hexa-lines' | 'hexa-fit' | 'hexa-sort' | 'hexa-merge' | (string & {});
+
+/** Common level envelope shared by every level-based variant (assignment 5.2). */
+export interface LevelDefinition<TSpec> {
+  readonly gameId: GameId;
+  readonly levelId: string;
+  readonly order: number;
+  readonly version: number;
+  readonly spec: TSpec;
+}
+
+/** Everything a factory may need to build one game; nothing about React or storage. */
+export interface VariantContext {
+  readonly seed: number;
+  /** Present for Hexa Fit and Hexa Sort. The factory validates and narrows the spec. */
+  readonly level?: LevelDefinition<unknown>;
+  readonly clock: IClock;
+}
 
 /**
- * Abstract Factory: one per variant (HexaLinesFactory, HexaFitFactory, ...) producing a coherent family.
- * Adding a 5th variant = a new factory + one registration line in src/main. DRAFT (P1).
+ * Abstract Factory: one per variant (HexaLinesFactory, HexaFitFactory, ...).
+ * It assembles a coherent family — board shape, rules, piece source, scoring and
+ * history policy — into the shared GameEngine.
+ *
+ * Adding a 5th variant = a new factory + one entry in src/main/variants.ts.
  */
-export interface IVariantFactory<TCell, TMove, TState, TPiece> {
-  readonly gameId: string;
-  createShape(): IBoardShape;
-  createRules(): IGameRules<TCell, TMove, TState>;
-  createPieceSource(seed?: number): IPieceSource<TPiece>;
-  createScoring(): IScoringPolicy<TState>;
-  createProgressModel(): IProgressModel;
+export interface IVariantFactory<TCell, TMove, TState extends GameState<TCell>> {
+  readonly gameId: GameId;
+  readonly progress: IProgressModel;
+  createEngine(context: VariantContext): GameEngine<TCell, TMove, TState>;
 }
