@@ -2,11 +2,11 @@
   "gameId": "hexa-sort",
   "levelId": "sort-06",
   "order": 6,
-  "version": 1,
+  "version": 2,
   "spec": {
     "radius": 2,
     "colors": ["red", "blue", "green", "yellow"],
-    "goals": 3,
+    "goals": 6,
     "seed": 1106,
     "blocked": [
       { "q": 0, "r": -1 },

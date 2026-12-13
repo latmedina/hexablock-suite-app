@@ -241,4 +241,29 @@ describe('GameSessionViewModel live placement preview (Lines, Fit, Sort)', () =>
     const blockedCell = invalidView.board.cells.find(c => toKey(c.coord) === toKey(occupiedCoord));
     expect(blockedCell?.visual.emphasis).toBe('invalid');
   });
+
+  it('should_produce_ordered_playback_steps_and_level_objective_when_playing_hexa_sort', async () => {
+    // Arrange
+    const container = createContainer({ clock: { now: () => 0 }, logger: quietLogger });
+    const level = await container.levels.get('hexa-sort', 'sort-01');
+    if (level === undefined) throw new Error('expected sort-01');
+    const session = container.createGameSession();
+    await session.start({ gameId: 'hexa-sort', level });
+
+    // Act: replay first 2 moves of sort-01 to trigger placement + transfer + clear playback
+    await session.dispatch({ type: 'dropItem', index: null, coord: { q: 0, r: 1 } });
+    const afterFirst = session.view!;
+    await session.dispatch({ type: 'dropItem', index: null, coord: { q: 0, r: 0 } });
+    const afterSecond = session.view!;
+
+    // Assert
+    expect(afterFirst.objective).toEqual({
+      labelKey: 'game.objectiveStacks',
+      current: 0,
+      target: 3,
+    });
+    expect(afterFirst.lastTransition?.playback?.[0]?.action.kind).toBe('place');
+    expect(afterSecond.lastTransition?.playback?.some(step => step.action.kind === 'transfer')).toBe(true);
+    expect(afterSecond.outcome).toBe('playing');
+  });
 });
