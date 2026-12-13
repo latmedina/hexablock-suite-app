@@ -1,16 +1,55 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { MiniBoardView } from '../../../adapters/input/InputAdapter';
+import { DraggableSlot } from './DraggableSlot';
 import { MiniBoard } from './MiniBoard';
 
-/** Shows the one item the game offers next (Hexa Sort stack); the player presses a board cell. */
-export const OfferControls = ({ item, caption }: { readonly item: MiniBoardView; readonly caption: string }) => (
+export interface OfferControlsProps {
+  readonly item: MiniBoardView;
+  readonly caption: string;
+  readonly dragging?: boolean;
+  readonly onDragStart?: (pageX: number, pageY: number) => void;
+  readonly onDragMove?: (pageX: number, pageY: number) => void;
+  readonly onDragEnd?: (pageX: number, pageY: number) => void;
+  readonly onDragCancel?: () => void;
+}
+
+/** Shows the one item the game offers next (Hexa Sort stack); drag it onto a board cell or tap a cell. */
+export const OfferControls = ({
+  item,
+  caption,
+  dragging = false,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+  onDragCancel,
+}: OfferControlsProps) => (
   <View style={styles.row} testID="offer-item">
-    <MiniBoard board={item} size={64} />
+    <DraggableSlot
+      {...(onDragStart !== undefined ? { onDragStart } : {})}
+      {...(onDragMove !== undefined ? { onDragMove } : {})}
+      {...(onDragEnd !== undefined ? { onDragEnd } : {})}
+      {...(onDragCancel !== undefined ? { onDragCancel } : {})}
+    >
+      <View style={[styles.badge, dragging && styles.dragging]}>
+        <MiniBoard board={item} size={64} />
+      </View>
+    </DraggableSlot>
     <Text style={styles.caption}>{caption}</Text>
   </View>
 );
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  badge: {
+    width: 76,
+    height: 76,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#c5cad3',
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dragging: { opacity: 0.35, borderStyle: 'dashed' },
   caption: { fontSize: 16, color: '#3e4651' },
 });

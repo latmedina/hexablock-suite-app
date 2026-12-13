@@ -19,9 +19,9 @@ export const miniBoard = (cells: ReadonlyArray<{ readonly coord: HexCoord; reado
  * The controls a game shows under its board. The screen picks a component by `kind`, never by
  * game id, so a 5th game that reuses one of these kinds needs no UI change.
  *
- *  - tray: pick one item, then press a board cell (Hexa Lines; Hexa Fit adds `rotatable`)
- *  - offer: one item is offered; press an empty board cell (Hexa Sort)
- *  - directions: slide the whole board (Hexa Merge)
+ *  - tray: drag or pick one item, then drop/press a board cell (Hexa Lines; Hexa Fit adds `rotatable`)
+ *  - offer: drag or tap a board cell to place the offered item (Hexa Sort)
+ *  - directions: swipe on the board or tap a direction button to slide (Hexa Merge)
  */
 export type ControlsView =
   | {
@@ -34,10 +34,21 @@ export type ControlsView =
   | { readonly kind: 'offer'; readonly item: MiniBoardView }
   | { readonly kind: 'directions'; readonly directions: readonly HexDirection[] };
 
+/** Live placement preview over the board while dragging a piece or stack. */
+export interface PlacementPreview {
+  /** Board cells inside the shape covered by the hovered item. */
+  readonly cells: readonly HexCoord[];
+  /** True when placing at the hovered anchor is legal (green border); false otherwise (red border). */
+  readonly valid: boolean;
+  /** Optional ghost visual drawn inside empty cells when `valid` is true. */
+  readonly visual?: CellVisual;
+}
+
 /** What the player did, independent of touch, mouse or keyboard. */
 export type PlayerIntent =
   | { readonly type: 'selectItem'; readonly index: number }
   | { readonly type: 'pressCell'; readonly coord: HexCoord }
+  | { readonly type: 'dropItem'; readonly index: number | null; readonly coord: HexCoord }
   | { readonly type: 'direction'; readonly direction: HexDirection }
   | { readonly type: 'rotate' };
 
@@ -49,12 +60,13 @@ export type InputResult =
   | { readonly kind: 'ignore' };
 
 /**
- * Strategy, one per game (UI-03 / UI-04): turns intents into the variant's move type and describes
- * its controls. Registered by game id in src/main/variants.ts, next to the cell presenter.
+ * Strategy, one per game (UI-03 / UI-04): turns intents into the variant's move type, computes
+ * live drag placement previews, and describes its controls. Registered by game id in src/main/variants.ts.
  */
 export interface IInputAdapter {
   controls(state: unknown, selected: number | null): ControlsView;
   interpret(state: unknown, selected: number | null, intent: PlayerIntent): InputResult;
+  preview?(state: unknown, selected: number | null, anchor: HexCoord): PlacementPreview | null;
 }
 
 export class InputAdapterRegistry {

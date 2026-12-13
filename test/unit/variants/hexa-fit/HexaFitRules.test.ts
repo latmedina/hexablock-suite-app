@@ -1,225 +1,219 @@
-import { HexaFitRules, type FitMove, type FitState } from '../../../../src/domain/variants/hexa-fit';
-import { c, FakeClock, smallSpec } from './fixtures';
-
-const setup = () => {
-  const clock = new FakeClock(1_000);
-  const rules = new HexaFitRules(smallSpec(), clock);
-  return { clock, rules, state: rules.initialState() };
-};
-const play = (rules: HexaFitRules, state: FitState, move: FitMove): FitState => rules.resolve(rules.apply(state, move)).state;
-const placeP1 = (anchor = c(0, 0), rotation: 0 | 1 = 1): FitMove => ({ type: 'place', pieceId: 'p1', rotation, anchor });
+import { HexaFitTestAPI } from '../../../support/builders/HexaFitTestAPI';
+import { HexaFitMother } from '../../../support/mothers/HexaFitMother';
 
 describe('Hexa Fit rules', () => {
   it('should_start_with_empty_figure_and_par_equal_to_pieces_when_level_loads', () => {
     // Arrange
-    const { rules } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const state = rules.initialState();
+    api.whenLoadingInitialState();
 
     // Assert
-    expect([...state.board.shape.coords()]).toHaveLength(3);
-    expect([...state.board.shape.coords()].every(cell => state.board.isEmpty(cell))).toBe(true);
-    expect(state.par).toBe(2);
-    expect(state.moves).toBe(0);
-    expect(state.outcome).toBe('playing');
-    expect(state.elapsedMs).toBe(0);
+    api.thenInitialFigureShouldMatch({ cellCount: 3, par: 2 });
   });
 
   it('should_reject_place_with_cell_occupied_when_piece_overlaps_another', () => {
     // Arrange
-    const { rules, state } = setup();
-    const withP1 = play(rules, state, placeP1());
+    const api = new HexaFitTestAPI()
+      .givenLevel(HexaFitMother.smallLevelSpec())
+      .givenMoveApplied(HexaFitMother.placeP1());
 
     // Act
-    const reason = rules.validate(withP1, { type: 'place', pieceId: 'p2', rotation: 0, anchor: c(0, 1) });
+    api.whenValidating(HexaFitMother.placeP2({ q: 0, r: 1 }, 0));
 
     // Assert
-    expect(reason).toBe('move.cellOccupied');
+    api.thenValidationReasonShouldBe('move.cellOccupied');
   });
 
   it('should_reject_place_with_outside_board_when_piece_leaves_figure', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const reason = rules.validate(state, placeP1(c(1, 0), 0));
+    api.whenValidating(HexaFitMother.placeP1({ q: 1, r: 0 }, 0));
 
     // Assert
-    expect(reason).toBe('move.outsideBoard');
+    api.thenValidationReasonShouldBe('move.outsideBoard');
   });
 
   it('should_accept_place_when_rotated_piece_fits_inside_figure', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const reason = rules.validate(state, placeP1());
+    api.whenValidating(HexaFitMother.placeP1());
 
     // Assert
-    expect(reason).toBeNull();
+    api.thenValidationReasonShouldBe(null);
   });
 
   it('should_reject_place_when_piece_is_already_placed', () => {
     // Arrange
-    const { rules, state } = setup();
-    const withP2 = play(rules, state, { type: 'place', pieceId: 'p2', rotation: 0, anchor: c(1, 0) });
+    const api = new HexaFitTestAPI()
+      .givenLevel(HexaFitMother.smallLevelSpec())
+      .givenMoveApplied(HexaFitMother.placeP2({ q: 1, r: 0 }, 0));
 
     // Act
-    const reason = rules.validate(withP2, { type: 'place', pieceId: 'p2', rotation: 0, anchor: c(0, 0) });
+    api.whenValidating(HexaFitMother.placeP2({ q: 0, r: 0 }, 0));
 
     // Assert
-    expect(reason).toBe('move.pieceAlreadyPlaced');
+    api.thenValidationReasonShouldBe('move.pieceAlreadyPlaced');
   });
 
   it('should_reject_remove_when_piece_is_not_placed', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const reason = rules.validate(state, { type: 'remove', pieceId: 'p1' });
+    api.whenValidating(HexaFitMother.remove('p1'));
 
     // Assert
-    expect(reason).toBe('move.pieceNotPlaced');
+    api.thenValidationReasonShouldBe('move.pieceNotPlaced');
   });
 
   it('should_reject_move_when_piece_id_is_unknown', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const reason = rules.validate(state, { type: 'rotate', pieceId: 'nope' });
+    api.whenValidating(HexaFitMother.rotate('nope'));
 
     // Assert
-    expect(reason).toBe('move.noPiece');
+    api.thenValidationReasonShouldBe('move.noPiece');
   });
 
   it('should_reject_place_when_rotation_is_not_between_0_and_5', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const reason = rules.validate(state, { type: 'place', pieceId: 'p2', rotation: 6 as 0, anchor: c(0, 0) });
+    api.whenValidating(HexaFitMother.invalidRotationPlace());
 
     // Assert
-    expect(reason).toBe('move.invalidRotation');
+    api.thenValidationReasonShouldBe('move.invalidRotation');
   });
 
   it('should_fill_cells_with_piece_id_and_count_one_move_when_piece_is_placed', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const next = play(rules, state, placeP1());
+    api.whenPlayingMove(HexaFitMother.placeP1());
 
     // Assert
-    expect(next.board.get(c(0, 0))).toBe('p1');
-    expect(next.board.get(c(0, 1))).toBe('p1');
-    expect(next.board.isEmpty(c(1, 0))).toBe(true);
-    expect(next.moves).toBe(1);
-    expect(state.board.isEmpty(c(0, 0))).toBe(true);
+    api
+      .thenCellShouldHoldPiece({ q: 0, r: 0 }, 'p1')
+      .thenCellShouldHoldPiece({ q: 0, r: 1 }, 'p1')
+      .thenCellShouldBeEmpty({ q: 1, r: 0 })
+      .thenMoveCountShouldBe(1)
+      .thenPreviousStateCellShouldRemainEmpty({ q: 0, r: 0 });
   });
 
   it('should_empty_cells_and_count_one_move_when_piece_is_removed', () => {
     // Arrange
-    const { rules, state } = setup();
-    const withP1 = play(rules, state, placeP1());
+    const api = new HexaFitTestAPI()
+      .givenLevel(HexaFitMother.smallLevelSpec())
+      .givenMoveApplied(HexaFitMother.placeP1());
 
     // Act
-    const next = play(rules, withP1, { type: 'remove', pieceId: 'p1' });
+    api.whenPlayingMove(HexaFitMother.remove('p1'));
 
     // Assert
-    expect(next.board.isEmpty(c(0, 0))).toBe(true);
-    expect(next.board.isEmpty(c(0, 1))).toBe(true);
-    expect(next.placements['p1']).toBeUndefined();
-    expect(next.moves).toBe(2);
+    api
+      .thenCellShouldBeEmpty({ q: 0, r: 0 })
+      .thenCellShouldBeEmpty({ q: 0, r: 1 })
+      .thenPieceShouldNotBePlaced('p1')
+      .thenMoveCountShouldBe(2);
   });
 
   it('should_change_orientation_without_counting_move_when_unplaced_piece_is_rotated', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const next = play(rules, state, { type: 'rotate', pieceId: 'p1' });
+    api.whenPlayingMove(HexaFitMother.rotate('p1'));
 
     // Assert
-    expect(next.orientations['p1']).toBe(1);
-    expect(next.moves).toBe(0);
+    api.thenPieceOrientationShouldBe('p1', 1).thenMoveCountShouldBe(0);
   });
 
   it('should_rotate_placed_piece_around_anchor_when_rotated_piece_fits', () => {
     // Arrange
-    const { rules, state } = setup();
-    const withP1 = play(rules, state, placeP1(c(0, 0), 0));
+    const api = new HexaFitTestAPI()
+      .givenLevel(HexaFitMother.smallLevelSpec())
+      .givenMoveApplied(HexaFitMother.placeP1({ q: 0, r: 0 }, 0));
 
     // Act
-    const reason = rules.validate(withP1, { type: 'rotate', pieceId: 'p1' });
-    const next = play(rules, withP1, { type: 'rotate', pieceId: 'p1' });
+    api.whenPlayingMove(HexaFitMother.rotate('p1'));
 
     // Assert
-    expect(reason).toBeNull();
-    expect(next.board.get(c(0, 0))).toBe('p1');
-    expect(next.board.get(c(0, 1))).toBe('p1');
-    expect(next.board.isEmpty(c(1, 0))).toBe(true);
-    expect(next.moves).toBe(1);
+    api
+      .thenValidationReasonShouldBe(null)
+      .thenCellShouldHoldPiece({ q: 0, r: 0 }, 'p1')
+      .thenCellShouldHoldPiece({ q: 0, r: 1 }, 'p1')
+      .thenCellShouldBeEmpty({ q: 1, r: 0 })
+      .thenMoveCountShouldBe(1);
   });
 
   it('should_reject_rotate_when_rotated_placed_piece_leaves_figure', () => {
     // Arrange
-    const { rules, state } = setup();
-    const withP1 = play(rules, state, placeP1());
+    const api = new HexaFitTestAPI()
+      .givenLevel(HexaFitMother.smallLevelSpec())
+      .givenMoveApplied(HexaFitMother.placeP1());
 
     // Act
-    const reason = rules.validate(withP1, { type: 'rotate', pieceId: 'p1' });
+    api.whenValidating(HexaFitMother.rotate('p1'));
 
     // Assert
-    expect(reason).toBe('move.outsideBoard');
+    api.thenValidationReasonShouldBe('move.outsideBoard');
   });
 
   it('should_emit_piece_rotated_when_rotate_is_resolved', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const { events } = rules.resolve(rules.apply(state, { type: 'rotate', pieceId: 'p2' }));
+    api.whenPlayingMove(HexaFitMother.rotate('p2'));
 
     // Assert
-    expect(events).toEqual([{ type: 'PieceRotated' }]);
+    api.thenResolvedEventsShouldEqual([{ type: 'PieceRotated' }]);
   });
 
   it('should_emit_no_event_when_place_is_resolved', () => {
     // Arrange
-    const { rules, state } = setup();
+    const api = new HexaFitTestAPI().givenLevel(HexaFitMother.smallLevelSpec());
 
     // Act
-    const { events } = rules.resolve(rules.apply(state, placeP1()));
+    api.whenPlayingMove(HexaFitMother.placeP1());
 
     // Assert
-    expect(events).toEqual([]);
+    api.thenResolvedEventsShouldEqual([]);
   });
 
   it('should_report_victory_when_every_figure_cell_is_covered', () => {
     // Arrange
-    const { rules, state } = setup();
-    const withP1 = play(rules, state, placeP1());
+    const api = new HexaFitTestAPI()
+      .givenLevel(HexaFitMother.smallLevelSpec())
+      .givenMoveApplied(HexaFitMother.placeP1());
 
     // Act
-    const covered = play(rules, withP1, { type: 'place', pieceId: 'p2', rotation: 0, anchor: c(1, 0) });
+    api.whenPlayingMove(HexaFitMother.placeP2({ q: 1, r: 0 }, 0));
 
     // Assert
-    expect(rules.outcome(withP1)).toBe('playing');
-    expect(rules.outcome(covered)).toBe('victory');
+    api.thenOutcomeShouldTransitionTo('playing', 'victory');
   });
 
   it('should_record_elapsed_time_since_start_when_move_is_applied', () => {
     // Arrange
-    const { clock, rules, state } = setup();
-    clock.advance(12_500);
+    const api = new HexaFitTestAPI()
+      .givenLevel(HexaFitMother.smallLevelSpec(), 1_000)
+      .givenClockAdvancedBy(12_500);
 
     // Act
-    const next = play(rules, state, placeP1());
+    api.whenPlayingMove(HexaFitMother.placeP1());
 
     // Assert
-    expect(next.elapsedMs).toBe(12_500);
+    api.thenElapsedMsShouldBe(12_500);
   });
 });

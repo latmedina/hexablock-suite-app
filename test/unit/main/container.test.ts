@@ -1,4 +1,5 @@
-import type { ILogger } from '../../../src/application/ports';
+import { ApplicationError } from '../../../src/application/ApplicationError';
+import type { IHttpTransport, ILogger } from '../../../src/application/ports';
 import { createContainer } from '../../../src/main/container';
 
 const quietLogger = (): ILogger & { lines: string[] } => {
@@ -83,5 +84,73 @@ describe('composition root with the real games', () => {
     // Assert
     expect(logger.lines).toEqual(['→ StartGame', '← StartGame']);
     expect(c.metrics.summary().StartGame?.calls).toBe(1);
+  });
+
+  it('should_reject_sync_and_score_submission_with_auth_required_when_not_authenticated', async () => {
+    // Arrange
+    const { c } = app();
+
+    // Act & Assert
+    await expect(c.syncProgress.execute({ gameId: 'hexa-lines' })).rejects.toThrow(new ApplicationError('auth.required'));
+    await expect(c.submitScore.execute({ gameId: 'hexa-lines', score: 100 })).rejects.toThrow(new ApplicationError('auth.required'));
+  });
+
+  it('should_sync_progress_and_submit_score_when_authenticated_player_finishes_a_level', async () => {
+    // Arrange
+    const calls: string[] = [];
+    const transport: IHttpTransport = {
+      send: async request => {
+        const url = new URL(request.url);
+        calls.push(`${request.method} ${url.pathname}`);
+        if (request.method === 'POST' && url.pathname === '/auth/login') {
+          return {
+            status: 200,
+            body: {
+              accessToken: 'jwt-container-test',
+              user: { id: 'u-1', email: 'player@example.com', role: 'player', createdAt: '2026-12-11T00:00:00.000Z' },
+            },
+          };
+        }
+        if (request.method === 'PUT' && url.pathname.startsWith('/progress/')) {
+          const gameId = url.pathname.slice('/progress/'.length);
+          const body = JSON.parse(request.body ?? '{}') as { highScore: number; levels: unknown[] };
+          return {
+            status: 200,
+            body: { userId: 'u-1', gameId, highScore: body.highScore, levels: body.levels, updatedAt: '2026-12-11T00:00:00.000Z' },
+          };
+        }
+        if (request.method === 'POST' && url.pathname === '/scores') {
+          const body = JSON.parse(request.body ?? '{}') as { gameId: string; levelId?: string; score: number };
+          return {
+            status: 201,
+            body: { userId: 'u-1', gameId: body.gameId, levelId: body.levelId ?? null, score: body.score, achievedAt: '2026-12-11T00:00:00.000Z' },
+          };
+        }
+        return { status: 200, body: { gameId: url.searchParams.get('gameId') ?? '', levels: [] } };
+      },
+    };
+    const c = createContainer({
+      clock: { now: () => 42 },
+      logger: quietLogger(),
+      delay: { wait: async () => undefined },
+      transport,
+      apiBaseUrl: 'https://api.hexablock.test',
+    });
+    await c.login('player@example.com', 'StrongPassword123');
+    calls.length = 0;
+
+    const fitLevels = await c.levels.list('hexa-fit');
+    const levelOne = fitLevels[0];
+    if (levelOne === undefined) throw new Error('expected fit-01');
+    const game = await c.startGame.execute({ gameId: 'hexa-fit', level: levelOne });
+
+    // Act
+    await c.applyMove.execute({ sessionId: game.sessionId, move: { type: 'place', pieceId: 'p1', anchor: { q: 0, r: 0 }, rotation: 0 } });
+    await c.applyMove.execute({ sessionId: game.sessionId, move: { type: 'place', pieceId: 'p2', anchor: { q: 0, r: 1 }, rotation: 0 } });
+    await c.recordResult.execute({ sessionId: game.sessionId });
+
+    // Assert
+    expect(calls).toContain('PUT /progress/hexa-fit');
+    expect(calls).toContain('POST /scores');
   });
 });

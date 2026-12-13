@@ -1,177 +1,140 @@
-import { AsyncStorageProgressRepository } from '../../src/adapters/repositories/AsyncStorageProgressRepository';
-import { ApplicationError } from '../../src/application/ApplicationError';
-import {
-  GetProgressUseCase,
-  SaveProgressUseCase,
-} from '../../src/application/use-cases/progress/SaveProgressUseCase';
-import { InMemoryKeyValueStorage } from '../../src/infrastructure/storage/InMemoryKeyValueStorage';
+import { LocalProgressTestAPI } from '../support/builders/LocalProgressTestAPI';
+import { ProgressMother } from '../support/mothers/ProgressMother';
 
 describe('Local progress persistence (DATA-01 / #51)', () => {
   it('should_survive_app_restart_when_recreating_repository_over_same_storage', async () => {
     // Arrange
-    const storage = new InMemoryKeyValueStorage();
-    const firstLaunchRepo = new AsyncStorageProgressRepository(storage);
-    const saveFirstLaunch = new SaveProgressUseCase(firstLaunchRepo);
+    const api = await new LocalProgressTestAPI().givenSavedProgress([
+      ProgressMother.linesScore(3440),
+      ProgressMother.fitLevel('fit-01', 860, 2),
+    ]);
 
-    await saveFirstLaunch.execute({ gameId: 'hexa-lines', score: 3440 });
-    await saveFirstLaunch.execute({
-      gameId: 'hexa-fit',
-      levelId: 'fit-01',
-      score: 860,
-      stars: 2,
-    });
-
-    // Act: simulate app restart with fresh repository + use case instances over persisted storage
-    const restartedRepo = new AsyncStorageProgressRepository(storage);
-    const getAfterRestart = new GetProgressUseCase(restartedRepo);
-    const lines = await getAfterRestart.execute({ gameId: 'hexa-lines' });
-    const fit = await getAfterRestart.execute({ gameId: 'hexa-fit' });
+    // Act
+    api.whenRestartingApp();
+    await api.whenLoadingAllForGame('hexa-lines');
 
     // Assert
-    expect(lines).toEqual([{ gameId: 'hexa-lines', score: 3440 }]);
-    expect(fit).toEqual([
-      { gameId: 'hexa-fit', levelId: 'fit-01', score: 860, stars: 2 },
+    api.thenLoadedProgressShouldEqual([ProgressMother.linesScore(3440)]);
+    await api.whenLoadingAllForGame('hexa-fit');
+    api.thenLoadedProgressShouldEqual([
+      ProgressMother.fitLevel('fit-01', 860, 2),
     ]);
   });
 
   it('should_keep_highest_score_for_endless_games_when_saving_lines_and_merge_progress', async () => {
     // Arrange
-    const storage = new InMemoryKeyValueStorage();
-    const repo = new AsyncStorageProgressRepository(storage);
-    const save = new SaveProgressUseCase(repo);
+    const api = await new LocalProgressTestAPI().givenSavedProgress([
+      ProgressMother.linesScore(4500),
+      ProgressMother.mergeScore(2048),
+    ]);
 
     // Act
-    await save.execute({ gameId: 'hexa-lines', score: 4500 });
-    const afterLower = await save.execute({ gameId: 'hexa-lines', score: 1200 });
-    await save.execute({ gameId: 'hexa-merge', score: 2048 });
-    const afterHigher = await save.execute({ gameId: 'hexa-merge', score: 8192 });
+    await api.whenSaving(ProgressMother.linesScore(1200));
+    api.thenReturnedSnapshotShouldEqual(ProgressMother.linesScore(4500));
+    await api.whenSaving(ProgressMother.mergeScore(8192));
 
     // Assert
-    expect(afterLower).toEqual({ gameId: 'hexa-lines', score: 4500 });
-    expect(afterHigher).toEqual({ gameId: 'hexa-merge', score: 8192 });
-    expect(await repo.get('hexa-lines')).toEqual({
-      gameId: 'hexa-lines',
-      score: 4500,
-    });
-    expect(await repo.get('hexa-merge')).toEqual({
-      gameId: 'hexa-merge',
-      score: 8192,
-    });
+    api.thenReturnedSnapshotShouldEqual(ProgressMother.mergeScore(8192));
+    await api.thenStoredEntryShouldEqual(
+      'hexa-lines',
+      ProgressMother.linesScore(4500),
+    );
+    await api.thenStoredEntryShouldEqual(
+      'hexa-merge',
+      ProgressMother.mergeScore(8192),
+    );
   });
 
   it('should_keep_best_score_and_best_stars_separately_per_level_when_saving_fit_and_sort_progress', async () => {
     // Arrange
-    const storage = new InMemoryKeyValueStorage();
-    const repo = new AsyncStorageProgressRepository(storage);
-    const save = new SaveProgressUseCase(repo);
+    const api = await new LocalProgressTestAPI().givenSavedProgress([
+      ProgressMother.fitLevel('fit-01', 900, 2),
+      ProgressMother.sortLevel('sort-01', 320),
+      ProgressMother.sortLevel('sort-02', 540),
+    ]);
 
     // Act
-    await save.execute({
-      gameId: 'hexa-fit',
-      levelId: 'fit-01',
-      score: 900,
-      stars: 2,
-    });
-    const mergedFit = await save.execute({
-      gameId: 'hexa-fit',
-      levelId: 'fit-01',
-      score: 750,
-      stars: 3,
-    });
-    await save.execute({
-      gameId: 'hexa-sort',
-      levelId: 'sort-01',
-      score: 320,
-    });
-    await save.execute({
-      gameId: 'hexa-sort',
-      levelId: 'sort-02',
-      score: 540,
-    });
+    await api.whenSaving(ProgressMother.fitLevel('fit-01', 750, 3));
 
     // Assert
-    expect(mergedFit).toEqual({
-      gameId: 'hexa-fit',
-      levelId: 'fit-01',
-      score: 900,
-      stars: 3,
-    });
-    expect(await repo.all('hexa-sort')).toEqual([
-      { gameId: 'hexa-sort', levelId: 'sort-01', score: 320 },
-      { gameId: 'hexa-sort', levelId: 'sort-02', score: 540 },
+    api.thenReturnedSnapshotShouldEqual(
+      ProgressMother.fitLevel('fit-01', 900, 3),
+    );
+    await api.thenAllStoredEntriesShouldEqual('hexa-sort', [
+      ProgressMother.sortLevel('sort-01', 320),
+      ProgressMother.sortLevel('sort-02', 540),
     ]);
   });
 
   it('should_isolate_progress_by_game_id_when_multiple_games_save_same_level_id', async () => {
     // Arrange
-    const storage = new InMemoryKeyValueStorage();
-    const repo = new AsyncStorageProgressRepository(storage);
-    const save = new SaveProgressUseCase(repo);
+    const api = new LocalProgressTestAPI();
 
     // Act
-    await save.execute({
-      gameId: 'hexa-fit',
-      levelId: 'level-01',
-      score: 950,
-      stars: 3,
-    });
-    await save.execute({
-      gameId: 'hexa-sort',
-      levelId: 'level-01',
-      score: 210,
-    });
+    await api.whenSaving(ProgressMother.fitLevel('level-01', 950, 3));
+    await api.whenSaving(ProgressMother.sortLevel('level-01', 210));
 
     // Assert
-    expect(await repo.get('hexa-fit', 'level-01')).toEqual({
-      gameId: 'hexa-fit',
-      levelId: 'level-01',
-      score: 950,
-      stars: 3,
-    });
-    expect(await repo.get('hexa-sort', 'level-01')).toEqual({
-      gameId: 'hexa-sort',
-      levelId: 'level-01',
-      score: 210,
-    });
+    await api.thenStoredEntryShouldEqual(
+      'hexa-fit',
+      ProgressMother.fitLevel('level-01', 950, 3),
+      'level-01',
+    );
+    await api.thenStoredEntryShouldEqual(
+      'hexa-sort',
+      ProgressMother.sortLevel('level-01', 210),
+      'level-01',
+    );
   });
 
   it('should_recover_gracefully_when_stored_json_is_corrupted', async () => {
     // Arrange
-    const storage = new InMemoryKeyValueStorage();
-    await storage.setItem('hexablock.progress.v1:hexa-lines', '{not-json');
-    const repo = new AsyncStorageProgressRepository(storage);
+    const api = await new LocalProgressTestAPI().givenCorruptedStorageBucket(
+      'hexa-lines',
+    );
 
     // Act
-    const allBefore = await repo.all('hexa-lines');
-    await repo.save({ gameId: 'hexa-lines', score: 777 });
-    const saved = await repo.get('hexa-lines');
+    await api.whenLoadingAllForGame('hexa-lines');
+    api.thenLoadedProgressShouldEqual([]);
+    await api.whenSaving(ProgressMother.linesScore(777));
 
     // Assert
-    expect(allBefore).toEqual([]);
-    expect(saved).toEqual({ gameId: 'hexa-lines', score: 777 });
+    await api.thenStoredEntryShouldEqual(
+      'hexa-lines',
+      ProgressMother.linesScore(777),
+    );
   });
 
-  it('should_reject_invalid_progress_snapshot_when_game_id_is_empty_or_score_is_negative', async () => {
+  it('should_reject_invalid_progress_snapshot_when_game_id_is_empty', async () => {
     // Arrange
-    const storage = new InMemoryKeyValueStorage();
-    const save = new SaveProgressUseCase(
-      new AsyncStorageProgressRepository(storage),
-    );
+    const api = new LocalProgressTestAPI();
 
-    // Act & Assert
-    await expect(save.execute({ gameId: '   ', score: 100 })).rejects.toThrow(
-      ApplicationError,
-    );
-    await expect(
-      save.execute({ gameId: 'hexa-lines', score: -5 }),
-    ).rejects.toThrow(ApplicationError);
-    await expect(
-      save.execute({
-        gameId: 'hexa-fit',
-        levelId: 'fit-01',
-        score: 100,
-        stars: 4,
-      }),
-    ).rejects.toThrow(ApplicationError);
+    // Act
+    await api.whenSaving(ProgressMother.emptyGameId());
+
+    // Assert
+    api.thenItShouldFailWithApplicationError();
+  });
+
+  it('should_reject_invalid_progress_snapshot_when_score_is_negative', async () => {
+    // Arrange
+    const api = new LocalProgressTestAPI();
+
+    // Act
+    await api.whenSaving(ProgressMother.negativeScore());
+
+    // Assert
+    api.thenItShouldFailWithApplicationError();
+  });
+
+  it('should_reject_invalid_progress_snapshot_when_stars_exceed_maximum', async () => {
+    // Arrange
+    const api = new LocalProgressTestAPI();
+
+    // Act
+    await api.whenSaving(ProgressMother.outOfRangeStars());
+
+    // Assert
+    api.thenItShouldFailWithApplicationError();
   });
 });
