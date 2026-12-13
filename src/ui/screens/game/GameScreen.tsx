@@ -46,7 +46,7 @@ interface DragState {
 }
 
 interface PlaybackState {
-  readonly step: BoardPlaybackStep;
+  readonly step: BoardPlaybackStep | null;
   readonly board: BoardViewModel;
   readonly objectiveCurrent?: number;
 }
@@ -180,15 +180,16 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
   const [swipeHint, setSwipeHint] = useState<HexDirection | null>(null);
   const [boardSize, setBoardSize] = useState<{ readonly width: number; readonly height: number }>({ width: 0, height: 0 });
   const [playback, setPlayback] = useState<PlaybackState | null>(null);
+  const [completedTransitionId, setCompletedTransitionId] = useState<number | null>(null);
 
   const screenRef = useRef<ComponentRef<typeof View>>(null);
   const boardRef = useRef<ComponentRef<typeof View>>(null);
   const screenOriginRef = useRef<{ readonly x: number; readonly y: number }>({ x: 0, y: 0 });
   const boardRectRef = useRef<Rect>({ x: 0, y: 0, width: 0, height: 0 });
+  const cancelPlaybackRef = useRef<(() => void) | null>(null);
   const scoreScale = useRef(new Animated.Value(1)).current;
   const stepProgress = useRef(new Animated.Value(0)).current;
   const prevScoreRef = useRef(view.score);
-  const playedTransitionIdRef = useRef<number | null>(null);
 
   const bounds = useMemo(
     () => boardBounds(view.board.cells.map(cell => cell.coord), BOARD_CELL_SIZE),
@@ -217,22 +218,25 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
     return undefined;
   }, [view.score, scoreScale]);
 
+  const transitionId = view.lastTransition?.id ?? null;
+  const hasPlaybackSteps = (view.lastTransition?.playback?.length ?? 0) > 0;
+  const hasBoardLayout = boardSize.width > 0;
+
   /**
    * Step-by-step cascade choreography (e.g. Hexa Sort placement -> tile-by-tile 3D flipping
    * transfer -> top-down 10-stack pop clear). Runs only on a real laid-out screen (`width > 0`)
-   * so headless Jest tests stay instantaneous and deterministic.
+   * so headless Jest tests stay instantaneous and deterministic. Keyed strictly on
+   * `(transitionId, hasBoardLayout)` so layout nudges never cancel an in-flight victory animation.
    */
   useEffect(() => {
-    const transition = view.lastTransition;
+    const transition = latestRef.current.view.lastTransition;
     const steps = transition?.playback;
-    if (transition == null || steps === undefined || steps.length === 0 || boardSize.width <= 0) {
+    if (transition == null || steps === undefined || steps.length === 0 || !hasBoardLayout) {
+      cancelPlaybackRef.current = null;
       setPlayback(null);
+      if (transition == null) setCompletedTransitionId(null);
       return;
     }
-    if (playedTransitionIdRef.current === transition.id) {
-      return;
-    }
-    playedTransitionIdRef.current = transition.id;
 
     let alive = true;
     let activeAnim: Animated.CompositeAnimation | null = null;
@@ -243,11 +247,34 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
       stepTimers = [];
     };
 
+    const finishSequence = () => {
+      if (!alive) return;
+      alive = false;
+      cancelPlaybackRef.current = null;
+      cleanupStepTimers();
+      activeAnim?.stop();
+      setPlayback(null);
+      setCompletedTransitionId(transition.id);
+    };
+
+    cancelPlaybackRef.current = finishSequence;
+
     const runStep = (index: number) => {
       if (!alive) return;
       if (index >= steps.length) {
-        cleanupStepTimers();
-        setPlayback(null);
+        const lastStep = steps[steps.length - 1]!;
+        const endingGame = latestRef.current.view.outcome !== 'playing';
+        if (endingGame) {
+          // Hold the final cleared board + full objective bar briefly before showing Victory/Defeat.
+          setPlayback({
+            step: null,
+            board: lastStep.boardAfter,
+            ...(lastStep.objectiveCurrent !== undefined ? { objectiveCurrent: lastStep.objectiveCurrent } : {}),
+          });
+          stepTimers.push(setTimeout(finishSequence, 350));
+          return;
+        }
+        finishSequence();
         return;
       }
 
@@ -298,7 +325,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
         if (finished) {
           runStep(index + 1);
         } else {
-          setPlayback(null);
+          finishSequence();
         }
       });
     };
@@ -307,10 +334,11 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
 
     return () => {
       alive = false;
+      cancelPlaybackRef.current = null;
       cleanupStepTimers();
       activeAnim?.stop();
     };
-  }, [view.lastTransition, boardSize.width, stepProgress]);
+  }, [transitionId, hasPlaybackSteps, hasBoardLayout, stepProgress]);
 
   const measureRects = useCallback(() => {
     screenRef.current?.measureInWindow?.((x: number, y: number) => {
@@ -376,7 +404,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
 
   const handleTrayDragStart = useCallback(
     (index: number, pageX: number, pageY: number) => {
-      setPlayback(null);
+      cancelPlaybackRef.current?.();
       measureRects();
       const { controls } = latestRef.current.view;
       if (controls.kind !== 'tray') return;
@@ -407,7 +435,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
 
   const handleOfferDragStart = useCallback(
     (pageX: number, pageY: number) => {
-      setPlayback(null);
+      cancelPlaybackRef.current?.();
       measureRects();
       const { controls } = latestRef.current.view;
       if (controls.kind !== 'offer') return;
@@ -453,7 +481,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
       },
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
-        setPlayback(null);
+        cancelPlaybackRef.current?.();
         measureRects();
       },
       onPanResponderMove: (event, gesture) => {
@@ -490,16 +518,26 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
     }),
   ).current;
 
-  const isPlayingSequence = playback !== null;
-  const displayedBoard = playback !== null && drag === null ? playback.board : view.board;
+  const isAwaitingPlayback =
+    hasBoardLayout &&
+    transitionId !== null &&
+    hasPlaybackSteps &&
+    completedTransitionId !== transitionId;
+  const firstPendingStep = isAwaitingPlayback ? view.lastTransition?.playback?.[0] ?? null : null;
+  const displayedBoard =
+    drag === null
+      ? (playback?.board ?? firstPendingStep?.boardBefore ?? view.board)
+      : view.board;
   const objective = view.objective ?? null;
   const objectiveCurrent =
-    objective !== null ? (playback?.objectiveCurrent ?? objective.current) : 0;
+    objective !== null
+      ? (playback?.objectiveCurrent ?? firstPendingStep?.objectiveCurrent ?? objective.current)
+      : 0;
   const objectivePct =
     objective !== null && objective.target > 0
       ? Math.min(100, Math.round((objectiveCurrent / objective.target) * 100))
       : 0;
-  const finished = view.outcome !== 'playing' && !isPlayingSequence;
+  const finished = view.outcome !== 'playing' && !isAwaitingPlayback && playback === null;
 
   return (
     <View
