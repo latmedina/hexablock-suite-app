@@ -47,6 +47,7 @@ export const GameSessionScreen = ({ createSession, start, t, onNextLevel, onExit
       view={view}
       t={t}
       onIntent={intent => void session.dispatch(intent)}
+      onPreview={(index, coord) => session.setPreview(index, coord)}
       onUndo={() => void session.undo()}
       onRedo={() => void session.redo()}
       onRestart={() => void session.restart()}

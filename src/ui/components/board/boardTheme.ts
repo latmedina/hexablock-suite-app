@@ -34,7 +34,7 @@ export const defaultBoardTheme: BoardTheme = {
     ...Object.fromEntries(Object.entries(TILE_COLORS).map(([value, colour]) => [`tile-${value}`, colour])),
     ...Object.fromEntries(PIECE_COLORS.map((colour, i) => [`piece-${i + 1}`, colour])),
   },
-  emphasis: { preview: '#29b6f6', invalid: '#d32f2f', selected: '#ffb300' },
+  emphasis: { preview: '#16a34a', invalid: '#dc2626', selected: '#ffb300' },
 };
 
 /** Returns the real colour of a theme key, or the fallback colour for an unknown key. */

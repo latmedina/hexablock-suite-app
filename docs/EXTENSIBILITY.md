@@ -28,7 +28,7 @@ All under `src/domain/variants/hexa-fill/` unless noted. Copy the shape of `src/
 
 1. `src/main/variants.ts` → `.register(new HexaFillFactory())`.
 2. In the same file: `.register('hexa-fill', new FillCellPresenter())` and `.register('hexa-fill', new FillInputAdapter())`.
-3. `es.json` / `en.json` → the game name and its reason keys.
+3. `src/infrastructure/i18n/messages.ts` → the game name and its reason keys (ES and EN).
 4. API: nothing in code — the level validator registry gets one entry for `hexa-fill` (owner: API).
 
 ## 3. Files that must NOT change

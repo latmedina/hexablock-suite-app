@@ -8,9 +8,11 @@ import type {
 import type { IUseCase } from '../../application/use-cases/IUseCase';
 import type { GameEvent } from '../../domain/engine/GameEvent';
 import type { GameOutcome } from '../../domain/engine/GameState';
+import type { HexCoord } from '../../domain/geometry/HexCoord';
+import { toKey } from '../../domain/geometry/HexCoord';
 import type { GameId } from '../../domain/IVariantFactory';
 import type { ControlsView, InputAdapterRegistry, PlayerIntent } from '../input/InputAdapter';
-import type { BoardViewModel } from '../presenters/CellVisual';
+import type { BoardViewModel, CellVisual } from '../presenters/CellVisual';
 
 /** The four game use cases, already wrapped by the aspects in src/main/container.ts. */
 export interface GameSessionUseCases {
@@ -50,6 +52,8 @@ export interface GameScreenView {
   readonly lastEvents: readonly GameEvent['type'][];
   /** Becomes true once the game reports TargetReached (Merge 2048) and stays true. */
   readonly targetReached: boolean;
+  /** Live drag placement state: true = valid (green), false = invalid (red), null/undefined = idle. */
+  readonly previewValid?: boolean | null;
 }
 
 type Listener = (view: GameScreenView) => void;
@@ -63,6 +67,7 @@ export class GameSessionViewModel {
   private snapshot: GameSnapshot | null = null;
   private startInput: StartGameInput | null = null;
   private selected: number | null = null;
+  private previewTarget: { readonly index: number | null; readonly coord: HexCoord } | null = null;
   private hintKey: string | null = null;
   private lastPoints = 0;
   private lastEvents: readonly GameEvent['type'][] = [];
@@ -115,9 +120,26 @@ export class GameSessionViewModel {
     await this.record(snapshot.sessionId);
   }
 
+  /** Updates the live drag placement preview synchronously (60fps-friendly; no-op when unchanged). */
+  setPreview(index: number | null, coord: HexCoord | null): void {
+    const next = coord === null ? null : { index, coord };
+    const prev = this.previewTarget;
+    if (
+      prev?.index === next?.index &&
+      prev?.coord.q === next?.coord.q &&
+      prev?.coord.r === next?.coord.r
+    ) {
+      return;
+    }
+    this.previewTarget = next;
+    if (index !== null) this.selected = index;
+    this.publish();
+  }
+
   async dispatch(intent: PlayerIntent): Promise<void> {
     const snapshot = this.snapshot;
     if (snapshot === null || snapshot.outcome !== 'playing') return;
+    this.previewTarget = null;
     await this.run(async () => {
       const result = this.inputs.get(snapshot.gameId).interpret(snapshot.state, this.selected, intent);
       if (result.kind === 'ignore') return;
@@ -181,6 +203,7 @@ export class GameSessionViewModel {
   private reset(): void {
     this.left = false;
     this.selected = null;
+    this.previewTarget = null;
     this.hintKey = null;
     this.lastPoints = 0;
     this.lastEvents = [];
@@ -202,11 +225,38 @@ export class GameSessionViewModel {
   private publish(): void {
     const snapshot = this.snapshot;
     if (snapshot === null) return;
+    const adapter = this.inputs.get(snapshot.gameId);
+    let boardView = this.board.view(snapshot);
+    let previewValid: boolean | null = null;
+
+    if (this.previewTarget !== null && snapshot.outcome === 'playing' && adapter.preview !== undefined) {
+      const targetIndex = this.previewTarget.index ?? this.selected;
+      const preview = adapter.preview(snapshot.state, targetIndex, this.previewTarget.coord);
+      if (preview !== null) {
+        previewValid = preview.valid;
+        if (preview.cells.length > 0) {
+          const previewKeys = new Set(preview.cells.map(toKey));
+          const emphasis = preview.valid ? 'preview' : 'invalid';
+          boardView = {
+            shape: boardView.shape,
+            cells: boardView.cells.map(cell => {
+              if (!previewKeys.has(toKey(cell.coord))) return cell;
+              const nextVisual: CellVisual =
+                preview.valid && preview.visual !== undefined && cell.visual.kind === 'empty'
+                  ? { ...preview.visual, emphasis }
+                  : { ...cell.visual, emphasis };
+              return { coord: cell.coord, visual: nextVisual };
+            }),
+          };
+        }
+      }
+    }
+
     this.current = {
       gameId: snapshot.gameId,
       ...(snapshot.levelId !== undefined && { levelId: snapshot.levelId }),
-      board: this.board.view(snapshot),
-      controls: this.inputs.get(snapshot.gameId).controls(snapshot.state, this.selected),
+      board: boardView,
+      controls: adapter.controls(snapshot.state, this.selected),
       score: snapshot.score,
       outcome: snapshot.outcome,
       canUndo: snapshot.canUndo,
@@ -217,6 +267,7 @@ export class GameSessionViewModel {
       lastPoints: this.lastPoints,
       lastEvents: this.lastEvents,
       targetReached: this.targetReached,
+      previewValid,
     };
     for (const listener of this.listeners) listener(this.current);
   }

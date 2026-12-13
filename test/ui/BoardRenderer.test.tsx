@@ -88,4 +88,29 @@ describe('BoardRenderer', () => {
     expect(screen.getAllByTestId(/^hex-layer-1,-1-/)).toHaveLength(3);
     expect(svgLabel(screen.getByTestId('hex-label-1,-1'))).toBe('3');
   });
+
+  it('should_render_green_preview_border_and_red_invalid_overlay_when_cells_have_preview_emphasis', async () => {
+    // Arrange
+    const base = radius2ViewModel();
+    const withEmphasis = {
+      shape: base.shape,
+      cells: base.cells.map(cell => {
+        if (cell.coord.q === 0 && cell.coord.r === 0) {
+          return { coord: cell.coord, visual: { kind: 'fill' as const, color: 'blue', emphasis: 'preview' as const } };
+        }
+        if (cell.coord.q === 1 && cell.coord.r === 0) {
+          return { coord: cell.coord, visual: { ...cell.visual, emphasis: 'invalid' as const } };
+        }
+        return cell;
+      }),
+    };
+
+    // Act
+    await render(<BoardRenderer viewModel={withEmphasis} onCellPress={jest.fn()} />);
+
+    // Assert: react-native-svg encodes #16a34a (green) and #dc2626 (red) as ARGB color structs
+    expect(screen.getByTestId('hex-poly-0,0').props.stroke).toEqual({ type: 0, payload: 0xff16a34a });
+    expect(screen.getByTestId('hex-poly-1,0').props.stroke).toEqual({ type: 0, payload: 0xffdc2626 });
+    expect(screen.getByTestId('hex-invalid-overlay-1,0')).toBeTruthy();
+  });
 });
