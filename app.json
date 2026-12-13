@@ -25,6 +25,11 @@
     },
     "plugins": [
       "expo-audio"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "6e7764ab-0927-4241-90d3-f95b252fefa3"
+      }
+    }
   }
 }
