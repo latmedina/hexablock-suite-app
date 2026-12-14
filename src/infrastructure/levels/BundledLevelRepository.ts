@@ -1,5 +1,4 @@
-import type { ILevelRepository } from '../../application/ports';
-import type { LevelDefinition } from '../../domain/IVariantFactory';
+import type { ILevelRepository, LevelRecord } from '../../application/ports';
 
 /* eslint-disable @typescript-eslint/no-require-imports -- Metro bundles static requires of JSON. */
 /** Levels shipped with the app (assets/levels/<game-id>/NN.json), in play order. Same schema as the API. */
@@ -35,7 +34,7 @@ const BUNDLED: Readonly<Record<string, readonly unknown[]>> = {
   ],
 };
 
-const isLevel = (value: unknown): value is LevelDefinition<unknown> =>
+const isLevel = (value: unknown): value is LevelRecord<unknown> =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as { gameId?: unknown }).gameId === 'string' &&
@@ -47,14 +46,14 @@ const isLevel = (value: unknown): value is LevelDefinition<unknown> =>
  * Offline level source (DATA-01 fallback): reads the JSON files bundled with the app. The API
  * client can replace it later with the same port. A game with no bundled levels is endless.
  */
-export class BundledLevelRepository implements ILevelRepository<LevelDefinition<unknown>> {
+export class BundledLevelRepository implements ILevelRepository<LevelRecord<unknown>> {
   constructor(private readonly source: Readonly<Record<string, readonly unknown[]>> = BUNDLED) {}
 
-  async list(gameId: string): Promise<readonly LevelDefinition<unknown>[]> {
+  async list(gameId: string): Promise<readonly LevelRecord<unknown>[]> {
     return (this.source[gameId] ?? []).filter(isLevel).sort((a, b) => a.order - b.order);
   }
 
-  async get(gameId: string, levelId: string): Promise<LevelDefinition<unknown> | undefined> {
+  async get(gameId: string, levelId: string): Promise<LevelRecord<unknown> | undefined> {
     return (await this.list(gameId)).find(level => level.levelId === levelId);
   }
 }

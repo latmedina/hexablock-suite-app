@@ -1,10 +1,10 @@
-import type { ISession, ITokenStore } from '../../application/ports';
+import type { ISessionController, ITokenStore } from '../../application/ports';
 
 /**
- * Adapter implementing ISession backed by an injected ITokenStore
+ * Adapter implementing ISessionController backed by an injected ITokenStore
  * (expo-secure-store in production, InMemoryTokenStore in tests).
  */
-export class SessionManager implements ISession {
+export class SessionManager implements ISessionController {
   private currentToken: string | undefined;
 
   constructor(private readonly store: ITokenStore) {}

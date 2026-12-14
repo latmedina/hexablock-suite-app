@@ -24,6 +24,27 @@ module.exports = {
       to: { path: '^src/(infrastructure|ui|main)' },
     },
     {
+      name: 'layer4-does-not-import-domain',
+      comment: 'Layer 4 (ui, infrastructure) must never talk directly to Layer 1 (domain).',
+      severity: 'error',
+      from: { path: '^src/(ui|infrastructure)' },
+      to: { path: '^src/domain' },
+    },
+    {
+      name: 'ui-talks-only-to-adapters',
+      comment: 'UI components and screens (Layer 4) communicate strictly through Layer 3 adapters/viewmodels.',
+      severity: 'error',
+      from: { path: '^src/ui' },
+      to: { path: '^src/(domain|application|infrastructure|main)' },
+    },
+    {
+      name: 'app-shell-does-not-import-domain-or-application',
+      comment: 'Root App.tsx wires screens via src/main and never imports Layer 1 (domain) or Layer 2 (application) directly.',
+      severity: 'error',
+      from: { path: '^App\\.tsx$' },
+      to: { path: '^src/(domain|application)' },
+    },
+    {
       name: 'engine-does-not-know-variants',
       comment: 'The generic engine must never reference a concrete variant (OCP/LSP).',
       severity: 'error',

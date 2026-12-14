@@ -25,7 +25,7 @@ Rendered directly from live `GameEngine` sessions through each variant's `ICellP
 
 ## Architecture
 
-The application follows **Clean Architecture** with four concentric layers. Dependencies strictly point inwards and are enforced automatically on every pull request by `dependency-cruiser` (`npm run lint:arch`).
+The application follows **Clean Architecture** with four concentric layers. Dependencies strictly point inwards and **Layer 4 (`src/ui`, `src/infrastructure`) never imports Layer 1 (`src/domain`) directly** (`src/ui` talks exclusively to Layer 3 `src/adapters`). All rules are enforced automatically on every pull request by `dependency-cruiser` (`npm run lint:arch`, checking `src` and `App.tsx`).
 
 | Layer | Folder | Responsibility |
 | --- | --- | --- |
@@ -195,6 +195,15 @@ export const authorized = <TIn, TOut>(
 ```
 
 ## Getting Started
+
+### Download Android APK (Release v1.0.1)
+
+Install the prebuilt Android APK containing all four playable variants, offline levels, and live cloud sync against Render:
+
+- **GitHub Release:** [HexaBlock Suite `v1.0.1`](https://github.com/latmedina/hexablock-suite-app/releases/tag/v1.0.1)
+- **Direct APK download:** [`HexaBlock-Suite-v1.0.1.apk`](https://github.com/latmedina/hexablock-suite-app/releases/download/v1.0.1/HexaBlock-Suite-v1.0.1.apk)
+
+> **Note:** The public API runs on Render's free tier (`https://hexablock-suite-api.onrender.com`). The first login or leaderboard request after 15 minutes of inactivity may take ~30 seconds while the server wakes up.
 
 ### Prerequisites
 

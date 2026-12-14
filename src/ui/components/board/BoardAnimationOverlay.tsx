@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
+import { coordKey } from '../../../adapters/presenters/CellVisual';
 import type { BoardPlaybackStep, BoardTransition } from '../../../adapters/viewmodels/BoardTransition';
-import { toKey } from '../../../domain/geometry/HexCoord';
 import { type BoardTheme, defaultBoardTheme, resolveColor } from './boardTheme';
+import { computeStackMetrics, MAX_VISIBLE_LAYERS, STACK_CHIP_RADIUS_RATIO } from './HexCell';
 import { type Bounds, type ContainerSize, hexCorners, hexToScreenPoint } from './hexLayout';
 
 export interface BoardAnimationOverlayProps {
@@ -160,7 +161,7 @@ export const BoardAnimationOverlay = ({
       const pt = hexToScreenPoint(action.at, container, bounds, cellSize);
       if (pt === null) return null;
       const fill = resolveColor(theme, action.color);
-      const tileRadius = Math.max(11, pt.radiusPx * 0.64);
+      const tileRadius = Math.max(10, pt.radiusPx * STACK_CHIP_RADIUS_RATIO);
       const tileW = Math.ceil(tileRadius * Math.sqrt(3) + 8);
       const tileH = Math.ceil(tileRadius * 2.25 + 8);
       const diameter = Math.max(22, pt.radiusPx * 1.85);
@@ -206,11 +207,11 @@ export const BoardAnimationOverlay = ({
       if (fromPt === null || toPt === null) return null;
 
       const fill = resolveColor(theme, action.color);
-      const tileRadius = Math.max(11, fromPt.radiusPx * 0.64);
+      const srcMetrics = computeStackMetrics(action.fromHeightBefore, fromPt.radiusPx);
+      const dstMetrics = computeStackMetrics(action.toHeightBefore + action.count, toPt.radiusPx);
+      const tileRadius = Math.max(10, srcMetrics.chipRadius);
       const tileW = Math.ceil(tileRadius * Math.sqrt(3) + 8);
       const tileH = Math.ceil(tileRadius * 2.25 + 8);
-      const layerStepPx = fromPt.radiusPx * 0.11;
-      const baseOffsetY = fromPt.radiusPx * 0.28;
 
       const visibleCount = Math.min(action.count, 8);
       const staggerSpan = visibleCount > 1 ? 0.44 / (visibleCount - 1) : 0;
@@ -253,12 +254,14 @@ export const BoardAnimationOverlay = ({
             const fadeIn = Math.min(mid - 0.01, start + 0.05);
             const fadeOut = Math.max(mid + 0.01, end - 0.04);
 
-            const srcLayerIdx = Math.max(0, Math.min(9, action.fromHeightBefore - 1 - i));
-            const dstLayerIdx = Math.max(0, Math.min(9, action.toHeightBefore + i));
+            const srcVisible = Math.min(MAX_VISIBLE_LAYERS, action.fromHeightBefore);
+            const dstVisible = Math.min(MAX_VISIBLE_LAYERS, action.toHeightBefore + action.count);
+            const srcLayerIdx = Math.max(0, srcVisible - 1 - i);
+            const dstLayerIdx = Math.max(0, Math.min(dstVisible - 1, Math.min(MAX_VISIBLE_LAYERS - 1, action.toHeightBefore + i)));
             const startX = fromPt.x;
-            const startY = fromPt.y + baseOffsetY - srcLayerIdx * layerStepPx;
+            const startY = fromPt.y + srcMetrics.baseOffsetY - srcLayerIdx * srcMetrics.layerStep;
             const targetX = toPt.x;
-            const targetY = toPt.y + baseOffsetY - dstLayerIdx * layerStepPx;
+            const targetY = toPt.y + dstMetrics.baseOffsetY - dstLayerIdx * dstMetrics.layerStep;
             const dx = targetX - startX;
             const dy = targetY - startY;
 
@@ -323,13 +326,12 @@ export const BoardAnimationOverlay = ({
     const pt = hexToScreenPoint(action.at, container, bounds, cellSize);
     if (pt === null) return null;
     const fill = resolveColor(theme, action.color);
-    const tileRadius = Math.max(11, pt.radiusPx * 0.64);
+    const clearMetrics = computeStackMetrics(action.heightBefore, pt.radiusPx);
+    const tileRadius = Math.max(10, clearMetrics.chipRadius);
     const tileW = Math.ceil(tileRadius * Math.sqrt(3) + 8);
     const tileH = Math.ceil(tileRadius * 2.25 + 8);
-    const layerStepPx = pt.radiusPx * 0.11;
-    const baseOffsetY = pt.radiusPx * 0.28;
     const haloDiameter = Math.max(28, pt.radiusPx * 2.1);
-    const visibleCount = Math.min(action.count, 10);
+    const visibleCount = Math.min(action.count, MAX_VISIBLE_LAYERS);
     const popStartBase = 0.14;
     const popSpan = visibleCount > 1 ? 0.5 / (visibleCount - 1) : 0;
 
@@ -393,8 +395,9 @@ export const BoardAnimationOverlay = ({
           const mid = Math.min(0.95, start + 0.16);
           const end = Math.min(0.99, start + 0.34);
           const fadeIn = Math.min(mid - 0.01, start + 0.03);
-          const layerIdx = Math.max(0, Math.min(9, action.heightBefore - 1 - i));
-          const originY = pt.y + baseOffsetY - layerIdx * layerStepPx;
+          const visibleHeight = Math.min(MAX_VISIBLE_LAYERS, action.heightBefore);
+          const layerIdx = Math.max(0, visibleHeight - 1 - i);
+          const originY = pt.y + clearMetrics.baseOffsetY - layerIdx * clearMetrics.layerStep;
           const fanX = (i % 2 === 0 ? 1 : -1) * ((i % 3) + 1) * pt.radiusPx * 0.26;
           const popY = -pt.radiusPx * (1.55 + (i % 3) * 0.28);
 
@@ -461,7 +464,7 @@ export const BoardAnimationOverlay = ({
           if (pt === null) return null;
           const fill = resolveColor(theme, burst.color);
           const diameter = Math.max(18, pt.radiusPx * 1.75);
-          const key = `${active.id}-burst-${toKey(burst.coord)}-${index}`;
+          const key = `${active.id}-burst-${coordKey(burst.coord)}-${index}`;
 
           if (burst.kind === 'cleared') {
             const tileRadius = Math.max(11, pt.radiusPx * 0.9);

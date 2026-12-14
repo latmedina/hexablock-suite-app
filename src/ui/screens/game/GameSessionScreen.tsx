@@ -1,14 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import type { StartGameInput } from '../../../application/use-cases/game/GameUseCases';
-import type { GameSessionViewModel } from '../../../adapters/viewmodels/GameSessionViewModel';
+import type { GameSessionViewModel, GameStartRequest } from '../../../adapters/viewmodels/GameSessionViewModel';
 import { GameScreen, type TranslateFn } from './GameScreen';
 import { useGameSession } from './useGameSession';
 
 export interface GameSessionScreenProps {
   /** `container.createGameSession` from src/main; the screen never builds use cases itself. */
   readonly createSession: () => GameSessionViewModel;
-  readonly start: StartGameInput;
+  readonly start: GameStartRequest;
   readonly t: TranslateFn;
   readonly onNextLevel?: () => void;
   readonly onExit?: () => void;

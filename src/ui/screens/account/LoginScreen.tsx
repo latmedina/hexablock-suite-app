@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -96,6 +97,14 @@ export const LoginScreen = ({
             <View style={styles.errorBox}>
               <Text testID="auth-error" style={styles.error}>
                 {t(errorKey)}
+              </Text>
+            </View>
+          )}
+          {loading && (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator size="small" color="#1e88e5" />
+              <Text testID="auth-loading-hint" style={styles.loadingHint}>
+                {t('api.wakingServer')}
               </Text>
             </View>
           )}
@@ -211,6 +220,15 @@ export const LoginScreen = ({
           </View>
         )}
 
+        {loading && (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="small" color="#1e88e5" />
+            <Text testID="auth-loading-hint" style={styles.loadingHint}>
+              {t('api.wakingServer')}
+            </Text>
+          </View>
+        )}
+
         <Pressable
           testID="auth-submit-button"
           accessibilityRole="button"
@@ -277,6 +295,18 @@ const styles = StyleSheet.create({
   },
   statusBox: { backgroundColor: '#ecfdf5', borderWidth: 1, borderColor: '#a7f3d0', borderRadius: 12, padding: 10 },
   status: { fontSize: 14, fontWeight: '700', color: '#15803d', textAlign: 'center' },
+  loadingBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    borderRadius: 12,
+    padding: 10,
+  },
+  loadingHint: { flex: 1, fontSize: 13, fontWeight: '600', color: '#1d4ed8' },
   errorBox: { backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', borderRadius: 12, padding: 10 },
   error: { color: '#b91c1c', fontSize: 14, fontWeight: '600', textAlign: 'center' },
   primaryButton: {

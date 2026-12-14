@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { HexDirection } from '../../../domain/geometry/HexCoord';
+import type { BoardDirection } from '../../../adapters/input/InputAdapter';
 
-const ARROWS: Readonly<Record<HexDirection, string>> = { NW: '↖', NE: '↗', W: '←', E: '→', SW: '↙', SE: '↘' };
+const ARROWS: Readonly<Record<BoardDirection, string>> = { NW: '↖', NE: '↗', W: '←', E: '→', SW: '↙', SE: '↘' };
 
 export interface DirectionPadProps {
-  readonly directions: readonly HexDirection[];
-  readonly onDirection: (direction: HexDirection) => void;
-  readonly label: (direction: HexDirection) => string;
+  readonly directions: readonly BoardDirection[];
+  readonly onDirection: (direction: BoardDirection) => void;
+  readonly label: (direction: BoardDirection) => string;
 }
 
 /** Six slide buttons in two columns (NW NE / W E / SW SE). Arrows are symbols, not text. */

@@ -1,6 +1,15 @@
 import type { IBoardShape, IHexBoard } from '../../domain/board/IHexBoard';
 import type { HexCoord } from '../../domain/geometry/HexCoord';
 
+/** Axial coordinate exposed across the Layer 3 -> Layer 4 (UI) boundary. */
+export interface BoardCoord {
+  readonly q: number;
+  readonly r: number;
+}
+
+/** Stable string key (`q,r`) for a board coordinate, owned by the Adapter -> UI boundary. */
+export const coordKey = (coord: BoardCoord): string => `${coord.q},${coord.r}`;
+
 /**
  * Theme key, never a hex value: 'red', 'piece-3', 'tile-2048'.
  * The UI theme maps each key to a real colour (light/dark, colour-blind palettes).
@@ -32,7 +41,7 @@ export interface ICellPresenter<TCell> {
 /** Plain data the BoardRenderer receives. No game logic, no TCell. */
 export interface BoardViewModel {
   readonly shape: IBoardShape;
-  readonly cells: ReadonlyArray<{ readonly coord: HexCoord; readonly visual: CellVisual }>;
+  readonly cells: ReadonlyArray<{ readonly coord: BoardCoord; readonly visual: CellVisual }>;
 }
 
 /** Converts any HexBoard<TCell> into the renderer's view model through the variant's presenter. */

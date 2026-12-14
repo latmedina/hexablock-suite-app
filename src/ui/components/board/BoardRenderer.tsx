@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import Svg from 'react-native-svg';
-import type { BoardViewModel } from '../../../adapters/presenters/CellVisual';
-import type { HexCoord } from '../../../domain/geometry/HexCoord';
-import { toKey } from '../../../domain/geometry/HexCoord';
+import type { BoardCoord, BoardViewModel } from '../../../adapters/presenters/CellVisual';
+import { coordKey } from '../../../adapters/presenters/CellVisual';
 import { type BoardTheme, defaultBoardTheme } from './boardTheme';
 import { HexCell } from './HexCell';
 import { boardBounds, hexToPixel } from './hexLayout';
@@ -11,7 +10,7 @@ export interface BoardRendererProps {
   /** The only game data the renderer receives (render-contract-v1). */
   readonly viewModel: BoardViewModel;
   /** Called with the axial coordinate of the cell that the player pressed. */
-  readonly onCellPress: (coord: HexCoord) => void;
+  readonly onCellPress: (coord: BoardCoord) => void;
   /** Distance from a hex center to a corner, in SVG units. The SVG scales to its container. */
   readonly cellSize?: number;
   readonly theme?: BoardTheme;
@@ -24,6 +23,10 @@ export interface BoardRendererProps {
  */
 export const BoardRenderer = ({ viewModel, onCellPress, cellSize = 32, theme = defaultBoardTheme }: BoardRendererProps) => {
   const bounds = useMemo(() => boardBounds(viewModel.cells.map(c => c.coord), cellSize), [viewModel, cellSize]);
+  const orderedCells = useMemo(
+    () => [...viewModel.cells].sort((a, b) => a.coord.r - b.coord.r || a.coord.q - b.coord.q),
+    [viewModel],
+  );
 
   return (
     <Svg
@@ -32,9 +35,9 @@ export const BoardRenderer = ({ viewModel, onCellPress, cellSize = 32, theme = d
       viewBox={`${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`}
       preserveAspectRatio="xMidYMid meet"
     >
-      {viewModel.cells.map(({ coord, visual }) => (
+      {orderedCells.map(({ coord, visual }) => (
         <HexCell
-          key={toKey(coord)}
+          key={coordKey(coord)}
           coord={coord}
           visual={visual}
           center={hexToPixel(coord, cellSize)}
