@@ -17,6 +17,14 @@ import type {
 } from '../application/ports';
 import type { IDelay } from '../application/ports/aspects';
 import {
+  AUTH_EMAIL_KEY,
+  AUTH_USERNAME_KEY,
+  LoginUseCase,
+  RefreshRemoteLevelsUseCase,
+  RegisterUseCase,
+  deriveDisplayName,
+} from '../application/use-cases/auth/AuthUseCases';
+import {
   ApplyMoveUseCase,
   RedoMoveUseCase,
   StartGameUseCase,
@@ -42,14 +50,7 @@ import { SystemClock } from '../infrastructure/time/SystemClock';
 import { authorized, realDelay, resilient, traced, type AspectDeps } from './aspects';
 import { createInputRegistry, createPresenterRegistry, createVariantRegistry } from './variants';
 
-const AUTH_EMAIL_KEY = 'hexablock.auth.email.v1';
-const AUTH_USERNAME_KEY = 'hexablock.auth.username.v1';
 const API_URL_KEY = 'hexablock.api.url.v1';
-
-const deriveDisplayName = (email: string): string => {
-  const local = email.split('@')[0]?.trim() ?? '';
-  return local.length > 0 ? local : email;
-};
 
 const DEFAULT_PUBLIC_API_URL = 'https://hexablock-suite-api.onrender.com';
 
@@ -124,41 +125,30 @@ export const createContainer = (options: ContainerOptions = {}) => {
 
   const levelRepository = options.levels ?? new CachedRemoteLevelRepository(new BundledLevelRepository(), api, storage);
 
+  const refreshRemoteLevelsUseCase = resilient(
+    new RefreshRemoteLevelsUseCase(catalog, levelRepository),
+    'RefreshRemoteLevels',
+    deps,
+    { attempts: 2, baseDelayMs: 200 },
+  );
+  const loginUseCase = traced(
+    new LoginUseCase(api, session, storage, catalog, syncProgress, refreshRemoteLevelsUseCase),
+    'Login',
+    deps,
+  );
+  const registerUseCase = traced(
+    new RegisterUseCase(api, session, storage, catalog, syncProgress, refreshRemoteLevelsUseCase),
+    'Register',
+    deps,
+  );
+
   const syncAllGames = async (): Promise<boolean> => {
     const results = await Promise.allSettled(catalog.ids().map(gameId => syncProgress.execute({ gameId })));
     return results.every(result => result.status === 'fulfilled');
   };
 
-  const refreshRemoteLevels = async (): Promise<Readonly<Record<string, readonly LevelDefinition<unknown>[]>>> => {
-    const entries = await Promise.all(
-      catalog.ids().map(async gameId => {
-        const list =
-          levelRepository instanceof CachedRemoteLevelRepository
-            ? await levelRepository.refresh(gameId)
-            : await levelRepository.list(gameId);
-        return [gameId, list] as const;
-      }),
-    );
-    return Object.fromEntries(entries);
-  };
-
-  const completeAuth = async (
-    email: string,
-    password: string,
-    mode: 'login' | 'register',
-    username?: string,
-  ): Promise<RemoteUser> => {
-    const auth =
-      mode === 'login'
-        ? await api.login(email, password)
-        : await api.register(email, password, username);
-    const displayName = auth.user.username ?? username?.trim() ?? deriveDisplayName(auth.user.email);
-    await session.setToken(auth.accessToken);
-    await storage.setItem(AUTH_EMAIL_KEY, auth.user.email);
-    await storage.setItem(AUTH_USERNAME_KEY, displayName);
-    await Promise.allSettled([syncAllGames(), refreshRemoteLevels()]);
-    return { ...auth.user, username: displayName };
-  };
+  const refreshRemoteLevels = (): Promise<Readonly<Record<string, readonly LevelDefinition<unknown>[]>>> =>
+    refreshRemoteLevelsUseCase.execute({});
 
   const restoreAccount = async (): Promise<{
     readonly email?: string;
@@ -211,9 +201,18 @@ export const createContainer = (options: ContainerOptions = {}) => {
     syncProgress,
     submitScore,
     getLeaderboard,
+    loginUseCase,
+    registerUseCase,
+    refreshRemoteLevelsUseCase,
     restoreAccount,
-    login: (email: string, password: string) => completeAuth(email, password, 'login'),
-    register: (email: string, password: string, username?: string) => completeAuth(email, password, 'register', username),
+    login: (email: string, password: string): Promise<RemoteUser> =>
+      loginUseCase.execute({ email, password }),
+    register: (email: string, password: string, username?: string): Promise<RemoteUser> =>
+      registerUseCase.execute({
+        email,
+        password,
+        ...(username !== undefined ? { username } : {}),
+      }),
     logout,
     syncAllGames,
     refreshRemoteLevels,
