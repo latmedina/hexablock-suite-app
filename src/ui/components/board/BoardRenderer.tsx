@@ -23,6 +23,10 @@ export interface BoardRendererProps {
  */
 export const BoardRenderer = ({ viewModel, onCellPress, cellSize = 32, theme = defaultBoardTheme }: BoardRendererProps) => {
   const bounds = useMemo(() => boardBounds(viewModel.cells.map(c => c.coord), cellSize), [viewModel, cellSize]);
+  const orderedCells = useMemo(
+    () => [...viewModel.cells].sort((a, b) => a.coord.r - b.coord.r || a.coord.q - b.coord.q),
+    [viewModel],
+  );
 
   return (
     <Svg
@@ -31,7 +35,7 @@ export const BoardRenderer = ({ viewModel, onCellPress, cellSize = 32, theme = d
       viewBox={`${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`}
       preserveAspectRatio="xMidYMid meet"
     >
-      {viewModel.cells.map(({ coord, visual }) => (
+      {orderedCells.map(({ coord, visual }) => (
         <HexCell
           key={coordKey(coord)}
           coord={coord}

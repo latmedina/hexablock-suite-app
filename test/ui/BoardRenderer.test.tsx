@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { BoardRenderer } from '../../src/ui/components/board';
+import { computeStackMetrics } from '../../src/ui/components/board/HexCell';
 import { irregularViewModel, radius2ViewModel, radius4ViewModel } from '../doubles/BoardViewModelFixtures';
 import { svgLabel } from '../doubles/svgLabel';
 
@@ -112,5 +113,20 @@ describe('BoardRenderer', () => {
     expect(screen.getByTestId('hex-poly-0,0').props.stroke).toEqual({ type: 0, payload: 0xff16a34a });
     expect(screen.getByTestId('hex-poly-1,0').props.stroke).toEqual({ type: 0, payload: 0xffdc2626 });
     expect(screen.getByTestId('hex-invalid-overlay-1,0')).toBeTruthy();
+  });
+
+  it('should_keep_tall_stacks_strictly_inside_hex_cell_bounds_when_layer_count_reaches_ten_or_more', () => {
+    // Arrange
+    const size = 32;
+    const outerRadius = size * 0.95;
+
+    // Act & Assert
+    for (const count of [1, 2, 4, 6, 8, 10, 14, 20]) {
+      const m = computeStackMetrics(count, size);
+      const topApex = m.topOffsetY - m.chipRadius;
+      const bottomShadowApex = m.baseOffsetY + m.chipRadius + m.shadowOffset;
+      expect(topApex).toBeGreaterThan(-outerRadius);
+      expect(bottomShadowApex).toBeLessThan(outerRadius);
+    }
   });
 });
