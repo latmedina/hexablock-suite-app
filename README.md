@@ -3,6 +3,7 @@
 ![CI](https://github.com/latmedina/hexablock-suite-app/actions/workflows/ci.yml/badge.svg)
 ![Tests](https://img.shields.io/badge/tests-unit%20%7C%20integration%20%7C%20ui%20%7C%20contract-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
+[![Release](https://img.shields.io/github/v/release/latmedina/hexablock-suite-app)](https://github.com/latmedina/hexablock-suite-app/releases/latest)
 
 ## Description
 
@@ -11,6 +12,8 @@
 Built with **TypeScript**, **React Native (Expo)**, and **react-native-svg**, the app shares a single board model (`HexBoard<TCell>`), turn engine (`GameEngine<TCell, TMove, TState>`), renderer (`BoardRenderer`), and game screen (`GameScreen`) across all four variants. It includes touch gestures (drag-and-drop with live green/red placement previews in Lines, Fit, and Sort; 6-direction swipe in Merge), 25 hand-crafted JSON levels (15 Fit + 10 Sort), local persistence (`AsyncStorage`), synthesized music and sound effects with persistent mute controls, full **Spanish / English** i18n, and optional JWT account synchronization and global leaderboards backed by **[hexablock-suite-api](https://github.com/latmedina/hexablock-suite-api)**.
 
 ## Demo / Screenshots
+
+**Try it on Android:** download `HexaBlock-Suite-<version>.apk` from the [latest GitHub Release](https://github.com/latmedina/hexablock-suite-app/releases/latest) and open it on a phone (allow installing unknown apps), or drag it onto an Android Studio emulator. Every Release APK is built on GitHub Actions by [`release-apk.yml`](.github/workflows/release-apk.yml) (`expo prebuild` + Gradle) when a `v*` tag is pushed.
 
 Rendered directly from live `GameEngine` sessions through each variant's `ICellPresenter<TCell>` and the shared `BoardRenderer` geometry and theme:
 
