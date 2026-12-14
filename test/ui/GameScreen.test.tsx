@@ -74,6 +74,7 @@ describe('GameScreen (UI-04)', () => {
 
     // Assert
     expect(await screen.findByTestId('offer-item')).toBeTruthy();
+    expect(screen.getByTestId('offer-rules')).toBeTruthy();
   });
 
   it('should_rotate_and_place_fit_pieces_until_the_level_is_won_when_played_by_taps', async () => {

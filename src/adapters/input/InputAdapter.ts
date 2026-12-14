@@ -31,7 +31,12 @@ export type ControlsView =
       /** Shows a rotate button for the selected item. */
       readonly rotatable?: boolean;
     }
-  | { readonly kind: 'offer'; readonly item: MiniBoardView }
+  | {
+      readonly kind: 'offer';
+      readonly item: MiniBoardView;
+      /** i18n key of a one-line rules reminder shown under the offered item. */
+      readonly rulesKey?: string;
+    }
   | { readonly kind: 'directions'; readonly directions: readonly HexDirection[] };
 
 /** Live placement preview over the board while dragging a piece or stack. */

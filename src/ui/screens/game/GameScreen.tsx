@@ -112,6 +112,7 @@ const Controls = ({
       <OfferControls
         item={controls.item}
         caption={t('game.nextStack')}
+        {...(controls.rulesKey !== undefined && { rules: t(controls.rulesKey) })}
         dragging={draggingOffer}
         onDragStart={onOfferDragStart}
         onDragMove={onOfferDragMove}
