@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Circle, G, Polygon, Text as SvgText } from 'react-native-svg';
+import { Circle, Ellipse, G, Polygon, Text as SvgText } from 'react-native-svg';
 import type { CellVisual } from '../../../adapters/presenters/CellVisual';
 import type { HexCoord } from '../../../domain/geometry/HexCoord';
 import { toKey } from '../../../domain/geometry/HexCoord';
@@ -43,12 +43,19 @@ const HexCellView = ({ coord, visual, center, size, theme, onPress }: HexCellPro
         stroke={emphasis ? theme.emphasis[emphasis] : theme.stroke}
         strokeWidth={isPreview || isInvalid ? size * 0.15 : emphasis ? size * 0.12 : size * 0.04}
       />
+      {visual.kind === 'empty' && (
+        <Polygon testID={`hex-well-${key}`} points={toPoints(hexCorners({ x: center.x, y: center.y + size * 0.05 }, size * 0.82))} fill={theme.wellFill} />
+      )}
+      {tower !== undefined && (
+        <Ellipse cx={tower.shadow.center.x} cy={tower.shadow.center.y} rx={tower.shadow.rx} ry={tower.shadow.ry} fill="#000000" opacity={0.22} />
+      )}
       {tower?.tiles.map((tile, i) => {
         const colour = resolveColor(theme, stack[tile.index] ?? '');
+        const isTop = i === tower.tiles.length - 1;
         return (
           <G key={tile.index} opacity={isPreview ? 0.8 : 1}>
-            <Polygon testID={`hex-side-${key}-${i}`} points={toPoints(tile.side)} fill={shade(colour)} stroke={theme.stroke} strokeWidth={size * 0.02} />
-            <Polygon testID={`hex-layer-${key}-${i}`} points={toPoints(tile.face)} fill={colour} stroke={isPreview ? theme.emphasis.preview : theme.stroke} strokeWidth={size * 0.025} />
+            <Polygon testID={`hex-side-${key}-${i}`} points={toPoints(tile.side)} fill={shade(colour, 0.62)} stroke={theme.stroke} strokeWidth={size * 0.02} />
+            <Polygon testID={`hex-layer-${key}-${i}`} points={toPoints(tile.face)} fill={colour} stroke={isPreview ? theme.emphasis.preview : isTop ? '#ffffffaa' : theme.stroke} strokeWidth={size * (isTop ? 0.035 : 0.025)} />
           </G>
         );
       })}

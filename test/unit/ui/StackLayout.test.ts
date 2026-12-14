@@ -42,6 +42,18 @@ describe('layoutStack', () => {
   });
 });
 
+describe('layoutStack shadow', () => {
+  it('should_put_the_shadow_below_the_tower_when_a_stack_is_drawn', () => {
+    // Arrange / Act
+    const layout = layoutStack({ x: 100, y: 100 }, 40, 3);
+    const lowestTile = Math.max(...layout.tiles.flatMap(t => t.side.map(p => p.y)));
+
+    // Assert
+    expect(layout.shadow.center.y).toBeGreaterThan(lowestTile - layout.shadow.ry);
+    expect(layout.shadow.rx).toBeGreaterThan(0);
+  });
+});
+
 describe('shade', () => {
   it('should_darken_each_channel_when_the_colour_is_hex', () => {
     // Arrange / Act / Assert

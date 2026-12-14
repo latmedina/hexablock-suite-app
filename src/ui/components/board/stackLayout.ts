@@ -17,6 +17,8 @@ export interface StackTile {
 
 export interface StackLayout {
   readonly tiles: readonly StackTile[];
+  /** Soft shadow under the tower (ellipse centre and radii). */
+  readonly shadow: { readonly center: Point; readonly rx: number; readonly ry: number };
   /** Where the count bubble goes (upper right of the cell). */
   readonly badge: Point;
   readonly badgeRadius: number;
@@ -36,9 +38,9 @@ const flatHex = (center: Point, radius: number): Point[] =>
 export const layoutStack = (center: Point, size: number, count: number): StackLayout => {
   const visible = Math.min(count, MAX_VISIBLE_TILES);
   const radius = size * 0.62;
-  const thickness = Math.min(size * 0.13, (size * 0.7) / Math.max(visible, 1));
+  const thickness = Math.min(size * 0.17, (size * 0.8) / Math.max(visible, 1));
   const height = thickness * visible;
-  const baseY = center.y + height / 2 + radius * TILT * 0.25;
+  const baseY = center.y + height / 2 + radius * TILT * 0.15;
   const first = count - visible;
 
   const tiles = Array.from({ length: visible }, (_, i) => {
@@ -54,6 +56,7 @@ export const layoutStack = (center: Point, size: number, count: number): StackLa
 
   return {
     tiles,
+    shadow: { center: { x: center.x + size * 0.06, y: baseY + size * 0.04 }, rx: radius * 1.02, ry: radius * TILT * 1.1 },
     badge: { x: center.x + size * 0.5, y: center.y - size * 0.52 },
     badgeRadius: size * 0.27,
   };
