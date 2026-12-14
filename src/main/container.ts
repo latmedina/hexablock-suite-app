@@ -4,6 +4,7 @@ import { CachedRemoteLevelRepository } from '../adapters/repositories/CachedRemo
 import { InMemoryGameSessions } from '../adapters/repositories/InMemoryGameSessions';
 import { SessionManager } from '../adapters/session/SessionManager';
 import { GameSessionViewModel, type GameEventSink } from '../adapters/viewmodels/GameSessionViewModel';
+import { ApplicationError } from '../application/ApplicationError';
 import type {
   IClock,
   IHttpTransport,
@@ -13,12 +14,14 @@ import type {
   ILogger,
   ITokenStore,
   IVariantCatalog,
+  LevelRecord,
   RemoteUser,
 } from '../application/ports';
 import type { IDelay } from '../application/ports/aspects';
 import {
   AUTH_EMAIL_KEY,
   AUTH_USERNAME_KEY,
+  ListLevelsUseCase,
   LoginUseCase,
   RefreshRemoteLevelsUseCase,
   RegisterUseCase,
@@ -30,7 +33,7 @@ import {
   StartGameUseCase,
   UndoMoveUseCase,
 } from '../application/use-cases/game/GameUseCases';
-import { GetGameProgressUseCase } from '../application/use-cases/progress/GetGameProgressUseCase';
+import { GetGameProgressUseCase, type GameProgress } from '../application/use-cases/progress/GetGameProgressUseCase';
 import { RecordGameResultUseCase } from '../application/use-cases/progress/RecordGameResultUseCase';
 import { SaveProgressUseCase } from '../application/use-cases/progress/SaveProgressUseCase';
 import {
@@ -58,6 +61,13 @@ const resolveDefaultApiUrl = (): string => {
   const envUrl = typeof process !== 'undefined' ? process.env?.EXPO_PUBLIC_API_URL : undefined;
   return envUrl !== undefined && envUrl.trim().length > 0 ? envUrl.trim().replace(/\/+$/, '') : DEFAULT_PUBLIC_API_URL;
 };
+
+export type ContainerLevelsMap = Readonly<Record<string, readonly LevelRecord<unknown>[]>>;
+export type ContainerGameProgress = GameProgress;
+
+/** Translates application/network errors into i18n keys at the Composition Root boundary. */
+export const toErrorKey = (error: unknown): string =>
+  error instanceof ApplicationError ? error.code : 'api.networkError';
 
 /**
  * Composition root: the only place that knows concrete classes. The aspects (AOP-01) wrap the use
@@ -125,6 +135,7 @@ export const createContainer = (options: ContainerOptions = {}) => {
 
   const levelRepository = options.levels ?? new CachedRemoteLevelRepository(new BundledLevelRepository(), api, storage);
 
+  const listLevelsUseCase = traced(new ListLevelsUseCase(catalog, levelRepository), 'ListLevels', deps);
   const refreshRemoteLevelsUseCase = resilient(
     new RefreshRemoteLevelsUseCase(catalog, levelRepository),
     'RefreshRemoteLevels',
@@ -147,8 +158,9 @@ export const createContainer = (options: ContainerOptions = {}) => {
     return results.every(result => result.status === 'fulfilled');
   };
 
-  const refreshRemoteLevels = (): Promise<Readonly<Record<string, readonly LevelDefinition<unknown>[]>>> =>
-    refreshRemoteLevelsUseCase.execute({});
+  const listLevels = (): Promise<ContainerLevelsMap> => listLevelsUseCase.execute({});
+
+  const refreshRemoteLevels = (): Promise<ContainerLevelsMap> => refreshRemoteLevelsUseCase.execute({});
 
   const restoreAccount = async (): Promise<{
     readonly email?: string;
@@ -203,6 +215,7 @@ export const createContainer = (options: ContainerOptions = {}) => {
     getLeaderboard,
     loginUseCase,
     registerUseCase,
+    listLevelsUseCase,
     refreshRemoteLevelsUseCase,
     restoreAccount,
     login: (email: string, password: string): Promise<RemoteUser> =>
@@ -215,6 +228,7 @@ export const createContainer = (options: ContainerOptions = {}) => {
       }),
     logout,
     syncAllGames,
+    listLevels,
     refreshRemoteLevels,
     getApiUrl,
     setApiUrl,

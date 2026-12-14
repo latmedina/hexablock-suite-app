@@ -31,7 +31,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "lint:arch": "depcruise src --config .dependency-cruiser.js",
+    "lint:arch": "depcruise src App.tsx --config .dependency-cruiser.js",
     "prepare": "husky",
     "lint:tests": "node scripts/check-test-names.mjs test"
   },

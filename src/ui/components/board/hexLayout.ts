@@ -1,4 +1,5 @@
-import type { HexCoord, HexDirection } from '../../../domain/geometry/HexCoord';
+import type { BoardDirection } from '../../../adapters/input/InputAdapter';
+import type { BoardCoord } from '../../../adapters/presenters/CellVisual';
 
 /**
  * Pointy-top hex layout. Reference: https://www.redblobgames.com/grids/hexagons/
@@ -26,7 +27,7 @@ const SQRT3 = Math.sqrt(3);
 const normalizeZero = (value: number): number => (Object.is(value, -0) ? 0 : value);
 
 /** Rounds fractional axial coordinates to the nearest hex using cube-coordinate rounding. */
-export const axialRound = (qf: number, rf: number): HexCoord => {
+export const axialRound = (qf: number, rf: number): BoardCoord => {
   const sf = -qf - rf;
   let q = Math.round(qf);
   let r = Math.round(rf);
@@ -46,13 +47,13 @@ export const axialRound = (qf: number, rf: number): HexCoord => {
 };
 
 /** Converts an axial coordinate to the pixel position of the hex center. */
-export const hexToPixel = (coord: HexCoord, size: number): Point => ({
+export const hexToPixel = (coord: BoardCoord, size: number): Point => ({
   x: size * SQRT3 * (coord.q + coord.r / 2),
   y: size * 1.5 * coord.r,
 });
 
 /** Inverse of pointy-top `hexToPixel`: converts SVG/world pixel coordinates to nearest axial hex. */
-export const pixelToHex = (point: Point, size: number): HexCoord => {
+export const pixelToHex = (point: Point, size: number): BoardCoord => {
   const qf = ((SQRT3 / 3) * point.x - (1 / 3) * point.y) / size;
   const rf = ((2 / 3) * point.y) / size;
   return axialRound(qf, rf);
@@ -67,7 +68,7 @@ export const screenPointToHex = (
   container: ContainerSize,
   bounds: Bounds,
   cellSize: number,
-): HexCoord | null => {
+): BoardCoord | null => {
   if (container.width <= 0 || container.height <= 0 || bounds.width <= 0 || bounds.height <= 0) {
     return null;
   }
@@ -94,7 +95,7 @@ export interface ScreenHexPoint {
  * matching `BoardRenderer`'s `preserveAspectRatio="xMidYMid meet"` letterboxing.
  */
 export const hexToScreenPoint = (
-  coord: HexCoord,
+  coord: BoardCoord,
   container: ContainerSize,
   bounds: Bounds,
   cellSize: number,
@@ -122,7 +123,7 @@ export const swipeToHexDirection = (
   dx: number,
   dy: number,
   minDistance = 24,
-): HexDirection | null => {
+): BoardDirection | null => {
   if (Math.hypot(dx, dy) < minDistance) return null;
   const degrees = (Math.atan2(dy, dx) * 180) / Math.PI;
   if (degrees >= -30 && degrees < 30) return 'E';
@@ -141,7 +142,7 @@ export const hexCorners = (center: Point, size: number): Point[] =>
   });
 
 /** Returns the box that holds every hex of the board. The SVG viewBox uses it. */
-export const boardBounds = (coords: Iterable<HexCoord>, size: number): Bounds => {
+export const boardBounds = (coords: Iterable<BoardCoord>, size: number): Bounds => {
   const halfWidth = (SQRT3 / 2) * size;
   let minX = Infinity;
   let minY = Infinity;

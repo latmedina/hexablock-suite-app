@@ -1,8 +1,7 @@
 import { memo } from 'react';
 import { Circle, G, Polygon, Text as SvgText } from 'react-native-svg';
-import type { CellVisual } from '../../../adapters/presenters/CellVisual';
-import type { HexCoord } from '../../../domain/geometry/HexCoord';
-import { toKey } from '../../../domain/geometry/HexCoord';
+import type { BoardCoord, CellVisual } from '../../../adapters/presenters/CellVisual';
+import { coordKey } from '../../../adapters/presenters/CellVisual';
 import { type BoardTheme, resolveColor } from './boardTheme';
 import { hexCorners, type Point } from './hexLayout';
 
@@ -10,19 +9,19 @@ import { hexCorners, type Point } from './hexLayout';
 export const MAX_VISIBLE_LAYERS = 10;
 
 interface HexCellProps {
-  readonly coord: HexCoord;
+  readonly coord: BoardCoord;
   readonly visual: CellVisual;
   readonly center: Point;
   readonly size: number;
   readonly theme: BoardTheme;
-  readonly onPress: (coord: HexCoord) => void;
+  readonly onPress: (coord: BoardCoord) => void;
 }
 
 const toPoints = (corners: readonly Point[]): string => corners.map(c => `${c.x},${c.y}`).join(' ');
 
 /** Presentational component: draws one cell (empty, fill or 3D-layered stack) and reports a press. */
 const HexCellView = ({ coord, visual, center, size, theme, onPress }: HexCellProps) => {
-  const key = toKey(coord);
+  const key = coordKey(coord);
   const emphasis = visual.emphasis && visual.emphasis !== 'none' ? visual.emphasis : undefined;
   const isPreview = emphasis === 'preview';
   const isInvalid = emphasis === 'invalid';

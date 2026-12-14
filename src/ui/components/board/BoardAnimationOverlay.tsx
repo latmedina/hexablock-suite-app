@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
+import { coordKey } from '../../../adapters/presenters/CellVisual';
 import type { BoardPlaybackStep, BoardTransition } from '../../../adapters/viewmodels/BoardTransition';
-import { toKey } from '../../../domain/geometry/HexCoord';
 import { type BoardTheme, defaultBoardTheme, resolveColor } from './boardTheme';
 import { type Bounds, type ContainerSize, hexCorners, hexToScreenPoint } from './hexLayout';
 
@@ -461,7 +461,7 @@ export const BoardAnimationOverlay = ({
           if (pt === null) return null;
           const fill = resolveColor(theme, burst.color);
           const diameter = Math.max(18, pt.radiusPx * 1.75);
-          const key = `${active.id}-burst-${toKey(burst.coord)}-${index}`;
+          const key = `${active.id}-burst-${coordKey(burst.coord)}-${index}`;
 
           if (burst.kind === 'cleared') {
             const tileRadius = Math.max(11, pt.radiusPx * 0.9);

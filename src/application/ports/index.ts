@@ -11,7 +11,15 @@ export interface IProgressRepository {
   all(gameId: string): Promise<readonly ProgressSnapshot[]>;
 }
 
-export interface ILevelRepository<TLevel> {
+export interface LevelRecord<TSpec = unknown> {
+  readonly gameId: string;
+  readonly levelId: string;
+  readonly order: number;
+  readonly version: number;
+  readonly spec: TSpec;
+}
+
+export interface ILevelRepository<TLevel = LevelRecord<unknown>> {
   list(gameId: string): Promise<readonly TLevel[]>;
   get(gameId: string, levelId: string): Promise<TLevel | undefined>;
   refresh?(gameId: string): Promise<readonly TLevel[]>;

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { ControlsView, MiniBoardView, PlayerIntent } from '../../../adapters/input/InputAdapter';
-import type { BoardViewModel } from '../../../adapters/presenters/CellVisual';
+import type { BoardDirection, ControlsView, MiniBoardView, PlayerIntent } from '../../../adapters/input/InputAdapter';
+import type { BoardCoord, BoardViewModel } from '../../../adapters/presenters/CellVisual';
 import type { BoardPlaybackStep } from '../../../adapters/viewmodels/BoardTransition';
 import type { GameScreenView } from '../../../adapters/viewmodels/GameSessionViewModel';
-import type { HexCoord, HexDirection } from '../../../domain/geometry/HexCoord';
 import {
   BoardAnimationOverlay,
   BoardRenderer,
@@ -22,7 +21,7 @@ export interface GameScreenProps {
   readonly t: TranslateFn;
   readonly onIntent: (intent: PlayerIntent) => void;
   /** Live drag placement preview callback (`coord === null` clears preview). */
-  readonly onPreview?: (index: number | null, coord: HexCoord | null) => void;
+  readonly onPreview?: (index: number | null, coord: BoardCoord | null) => void;
   readonly onUndo: () => void;
   readonly onRedo: () => void;
   readonly onRestart: () => void;
@@ -57,7 +56,7 @@ const GHOST_PIECE_SIZE = 84;
 const BOARD_DRAG_THRESHOLD_PX = 8;
 const SWIPE_THRESHOLD_PX = 24;
 
-const DIRECTION_ARROWS: Readonly<Record<HexDirection, string>> = {
+const DIRECTION_ARROWS: Readonly<Record<BoardDirection, string>> = {
   E: '→',
   NE: '↗',
   NW: '↖',
@@ -178,7 +177,7 @@ const Controls = ({
 export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRestart, onNextLevel, onExit }: GameScreenProps) => {
   const [targetSeen, setTargetSeen] = useState(false);
   const [drag, setDrag] = useState<DragState | null>(null);
-  const [swipeHint, setSwipeHint] = useState<HexDirection | null>(null);
+  const [swipeHint, setSwipeHint] = useState<BoardDirection | null>(null);
   const [boardSize, setBoardSize] = useState<{ readonly width: number; readonly height: number }>({ width: 0, height: 0 });
   const [playback, setPlayback] = useState<PlaybackState | null>(null);
   const [completedTransitionId, setCompletedTransitionId] = useState<number | null>(null);
@@ -354,7 +353,7 @@ export const GameScreen = ({ view, t, onIntent, onPreview, onUndo, onRedo, onRes
     });
   }, []);
 
-  const coordFromWindowPoint = useCallback((pageX: number, pageY: number, liftY: number): HexCoord | null => {
+  const coordFromWindowPoint = useCallback((pageX: number, pageY: number, liftY: number): BoardCoord | null => {
     const rect = boardRectRef.current;
     if (rect.width <= 0 || rect.height <= 0) return null;
     const targetY = pageY - liftY;

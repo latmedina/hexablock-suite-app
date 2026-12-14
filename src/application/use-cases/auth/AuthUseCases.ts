@@ -30,10 +30,31 @@ export interface RegisterInput {
 }
 
 export type RefreshRemoteLevelsInput = Record<string, never>;
+export type ListLevelsInput = Record<string, never>;
 
 export type RefreshedLevelsMap = Readonly<
   Record<string, readonly LevelDefinition<unknown>[]>
 >;
+
+/**
+ * Lists offline-first level definitions for every registered variant through the level repository port.
+ * Implements IUseCase so Composition Root aspects wrap level loading cleanly (avoiding UI -> Repository bypass).
+ */
+export class ListLevelsUseCase
+  implements IUseCase<ListLevelsInput, RefreshedLevelsMap>
+{
+  constructor(
+    private readonly catalog: Pick<IVariantCatalog, 'ids'>,
+    private readonly levels: ILevelRepository<LevelDefinition<unknown>>,
+  ) {}
+
+  async execute(_input: ListLevelsInput): Promise<RefreshedLevelsMap> {
+    const entries = await Promise.all(
+      this.catalog.ids().map(async gameId => [gameId, await this.levels.list(gameId)] as const),
+    );
+    return Object.fromEntries(entries);
+  }
+}
 
 /**
  * Refreshes remote level definitions for every registered variant (offline-first fallback).

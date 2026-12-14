@@ -1,16 +1,16 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import type { AudioFacade } from './src/adapters/audio/AudioFacade';
-import { GameAudioObserver } from './src/adapters/audio/GameAudioObserver';
-import { ApplicationError } from './src/application/ApplicationError';
-import type { GameProgress } from './src/application/use-cases/progress/GetGameProgressUseCase';
-import type { GameEvent } from './src/domain/engine/GameEvent';
-import type { LevelDefinition } from './src/domain/IVariantFactory';
 import { createTranslator, type Language } from './src/infrastructure/i18n/messages';
 import { ReactNativeAsyncStorage } from './src/infrastructure/storage/AsyncStorageAdapter';
-import { createAudio } from './src/main/audio';
-import { createContainer, type Container } from './src/main/container';
+import { createAudio, createAudioEventSink, type AudioFacade } from './src/main/audio';
+import {
+  createContainer,
+  toErrorKey,
+  type Container,
+  type ContainerGameProgress,
+  type ContainerLevelsMap,
+} from './src/main/container';
 import {
   LeaderboardScreen,
   LoginScreen,
@@ -33,9 +33,6 @@ export interface AppProps {
   readonly container?: Container;
 }
 
-const toErrorKey = (error: unknown): string =>
-  error instanceof ApplicationError ? error.code : 'api.networkError';
-
 /** Built once: the composition root wires every game, presenter, input adapter, level, progress and API sync store. */
 const defaultContainer = createContainer({ storage: new ReactNativeAsyncStorage() });
 
@@ -53,8 +50,8 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
 
   const [route, setRoute] = useState<Route>({ name: 'menu' });
   const [language, setLanguage] = useState<Language>('es');
-  const [levels, setLevels] = useState<Readonly<Record<string, readonly LevelDefinition<unknown>[]>>>({});
-  const [progress, setProgress] = useState<Readonly<Record<string, GameProgress>>>({});
+  const [levels, setLevels] = useState<ContainerLevelsMap>({});
+  const [progress, setProgress] = useState<Readonly<Record<string, ContainerGameProgress>>>({});
   const [sound, setSound] = useState({ musicOn: true, effectsOn: true });
   const [accountEmail, setAccountEmail] = useState<string | undefined>(undefined);
   const [accountUsername, setAccountUsername] = useState<string | undefined>(undefined);
@@ -107,10 +104,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
     };
   }, [container]);
 
-  const loadLevels = useCallback(async () => {
-    const entries = await Promise.all(gameIds.map(async id => [id, await container.levels.list(id)] as const));
-    return Object.fromEntries(entries);
-  }, [container, gameIds]);
+  const loadLevels = useCallback(() => container.listLevels(), [container]);
 
   useEffect(() => {
     let alive = true;
@@ -123,7 +117,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
   }, [loadLevels]);
 
   const refreshProgressFor = useCallback(
-    async (levelMap: Readonly<Record<string, readonly LevelDefinition<unknown>[]>>) => {
+    async (levelMap: ContainerLevelsMap) => {
       try {
         const entries = await Promise.all(
           gameIds.map(async gameId => {
@@ -256,13 +250,7 @@ export function AppShell({ container = defaultContainer }: AppProps = {}) {
   );
 
   const createSession = useMemo(() => {
-    const observer = { current: null as GameAudioObserver | null };
-    const onEvents = (events: readonly GameEvent[]) => {
-      if (audio.current === null) return;
-      observer.current ??= new GameAudioObserver(audio.current);
-      for (const event of events) observer.current.onEvent(event);
-      observer.current.flush();
-    };
+    const onEvents = createAudioEventSink(() => audio.current);
     return () => container.createGameSession(onEvents);
   }, [container]);
 

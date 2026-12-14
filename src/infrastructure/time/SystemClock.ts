@@ -1,4 +1,4 @@
-import type { IClock } from '../../domain/time/IClock';
+import type { IClock } from '../../application/ports';
 
 export class SystemClock implements IClock {
   now(): number {

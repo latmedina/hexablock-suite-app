@@ -15,6 +15,9 @@ import type { ControlsView, InputAdapterRegistry, ObjectiveView, PlayerIntent } 
 import type { BoardViewModel, CellVisual } from '../presenters/CellVisual';
 import { computeBoardTransition, type BoardTransition } from './BoardTransition';
 
+/** Start request exposed across the Layer 3 -> Layer 4 (UI) boundary. */
+export type GameStartRequest = StartGameInput;
+
 /** The four game use cases, already wrapped by the aspects in src/main/container.ts. */
 export interface GameSessionUseCases {
   readonly startGame: IUseCase<StartGameInput, GameSnapshot>;
