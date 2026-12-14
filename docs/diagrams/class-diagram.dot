@@ -71,11 +71,11 @@ digraph classes {
 
   HexBoard -> IHexBoard [arrowhead=empty, style=dashed, label="implements"];
   IHexBoard -> IBoardShape [arrowhead=vee, label="shape"];
-  GameState -> IHexBoard [arrowhead=diamond, dir=back, label="board"];
+  IHexBoard -> GameState [arrowhead=diamond, label="◆ board (composition)"];
   GameEngine -> TurnTemplate [arrowhead=empty, label="extends"];
-  GameEngine -> IGameRules [arrowhead=vee, label="rules"];
-  GameEngine -> IScoring [arrowhead=vee, label="scoring"];
-  GameEngine -> IHistory [arrowhead=vee, label="history"];
+  IGameRules -> GameEngine [arrowhead=odiamond, label="◇ rules (aggregation)"];
+  IScoring -> GameEngine [arrowhead=odiamond, label="◇ scoring"];
+  IHistory -> GameEngine [arrowhead=odiamond, label="◇ history"];
   IGameRules -> GameState [arrowhead=vee, style=dotted, label="TState extends"];
   LinesRules -> IGameRules [arrowhead=empty, style=dashed];
   LinesFactory -> IFactory [arrowhead=empty, style=dashed];
@@ -97,7 +97,7 @@ digraph classes {
   UseCases -> Ports [arrowhead=vee];
   UseCases -> GameEngine [arrowhead=vee, style=dotted, label="AnyEngine"];
   Registry -> Ports [arrowhead=empty, style=dashed, label="IVariantCatalog"];
-  Registry -> IFactory [arrowhead=vee];
+  IFactory -> Registry [arrowhead=odiamond, label="◇ factories (aggregation)"];
   Sessions -> Ports [arrowhead=empty, style=dashed];
   Audio -> Ports [arrowhead=vee];
   Presenter -> GameState [arrowhead=vee, style=dotted];
@@ -110,4 +110,14 @@ digraph classes {
   SessionVM -> Input [arrowhead=vee];
   Screen -> SessionVM [arrowhead=vee, label="subscribes"];
   Screen -> Renderer [arrowhead=vee];
+  Legend [shape=plaintext, label=<<table border="1" cellborder="0" cellpadding="4" bgcolor="white">
+    <tr><td colspan="2"><b>Relationships (UML)</b></td></tr>
+    <tr><td align="left">———▷</td><td align="left">inheritance (extends)</td></tr>
+    <tr><td align="left">- - - ▷</td><td align="left">interface implementation</td></tr>
+    <tr><td align="left">———&gt;</td><td align="left">association</td></tr>
+    <tr><td align="left">· · · &gt;</td><td align="left">dependency / uses</td></tr>
+    <tr><td align="left">◇———</td><td align="left">aggregation (injected, shared lifetime)</td></tr>
+    <tr><td align="left">◆———</td><td align="left">composition (owned, same lifetime)</td></tr>
+    <tr><td align="left">&lt;TCell, TMove, TState&gt;</td><td align="left">generic type parameters (UML template)</td></tr>
+  </table>>];
 }
