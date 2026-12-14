@@ -30,6 +30,8 @@ export interface LoginScreenProps {
   readonly statusKey?: string;
 }
 
+const PLACEHOLDER_COLOR = '#7b8794';
+
 /** Account authentication screen (login / register with username / sync / sign-out). */
 export const LoginScreen = ({
   t,
@@ -84,20 +86,24 @@ export const LoginScreen = ({
             </View>
           </View>
           {statusKey !== undefined && (
-            <Text testID="account-status" style={styles.status}>
-              {t(statusKey)}
-            </Text>
+            <View style={styles.statusBox}>
+              <Text testID="account-status" style={styles.status}>
+                {t(statusKey)}
+              </Text>
+            </View>
           )}
           {errorKey !== undefined && (
-            <Text testID="auth-error" style={styles.error}>
-              {t(errorKey)}
-            </Text>
+            <View style={styles.errorBox}>
+              <Text testID="auth-error" style={styles.error}>
+                {t(errorKey)}
+              </Text>
+            </View>
           )}
           {onSyncNow !== undefined && (
             <Pressable
               testID="account-sync-button"
               accessibilityRole="button"
-              style={styles.secondaryButton}
+              style={[styles.secondaryButton, loading && styles.disabledButton]}
               onPress={() => void onSyncNow()}
               disabled={loading}
             >
@@ -110,7 +116,7 @@ export const LoginScreen = ({
             <Pressable
               testID="account-logout-button"
               accessibilityRole="button"
-              style={styles.primaryButton}
+              style={[styles.primaryButton, loading && styles.disabledButton]}
               onPress={() => void onLogout()}
               disabled={loading}
             >
@@ -135,7 +141,7 @@ export const LoginScreen = ({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {onBack !== undefined ? (
         <View style={styles.header}>
           <Pressable testID="account-back" accessibilityRole="button" onPress={onBack} style={styles.backButton}>
@@ -153,48 +159,62 @@ export const LoginScreen = ({
 
       <View style={styles.card}>
         {mode === 'register' && (
-          <TextInput
-            testID="auth-username-input"
-            style={styles.input}
-            value={username}
-            onChangeText={setUsername}
-            placeholder={t('auth.usernamePlaceholder')}
-            autoCapitalize="words"
-            autoCorrect={false}
-            maxLength={24}
-          />
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>{t('auth.usernameLabel')}</Text>
+            <TextInput
+              testID="auth-username-input"
+              style={styles.input}
+              value={username}
+              onChangeText={setUsername}
+              placeholder={t('auth.usernamePlaceholder')}
+              placeholderTextColor={PLACEHOLDER_COLOR}
+              autoCapitalize="words"
+              autoCorrect={false}
+              maxLength={24}
+            />
+          </View>
         )}
 
-        <TextInput
-          testID="auth-email-input"
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder={t('auth.emailPlaceholder')}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-        />
+        <View style={styles.fieldGroup}>
+          <Text style={styles.fieldLabel}>{t('auth.emailLabel')}</Text>
+          <TextInput
+            testID="auth-email-input"
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder={t('auth.emailPlaceholder')}
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+          />
+        </View>
 
-        <TextInput
-          testID="auth-password-input"
-          style={styles.input}
-          value={password}
-          onChangeText={setPassword}
-          placeholder={t('auth.passwordPlaceholder')}
-          secureTextEntry
-        />
+        <View style={styles.fieldGroup}>
+          <Text style={styles.fieldLabel}>{t('auth.passwordLabel')}</Text>
+          <TextInput
+            testID="auth-password-input"
+            style={styles.input}
+            value={password}
+            onChangeText={setPassword}
+            placeholder={t('auth.passwordPlaceholder')}
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            secureTextEntry
+          />
+        </View>
 
         {errorKey !== undefined && (
-          <Text testID="auth-error" style={styles.error}>
-            {t(errorKey)}
-          </Text>
+          <View style={styles.errorBox}>
+            <Text testID="auth-error" style={styles.error}>
+              {t(errorKey)}
+            </Text>
+          </View>
         )}
 
         <Pressable
           testID="auth-submit-button"
           accessibilityRole="button"
-          style={styles.primaryButton}
+          style={[styles.primaryButton, loading && styles.disabledButton]}
           disabled={loading}
           onPress={handleSubmit}
         >
@@ -219,39 +239,65 @@ export const LoginScreen = ({
 };
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 16, backgroundColor: '#f4f6fa' },
+  container: { flexGrow: 1, padding: 20, gap: 16, backgroundColor: '#eef2f7' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  backButton: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1f2933', justifyContent: 'center' },
-  backText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  card: { backgroundColor: '#ffffff', borderRadius: 18, borderWidth: 2, borderColor: '#e1e5ec', padding: 18, gap: 12 },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#1e88e5', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#ffffff', fontSize: 20, fontWeight: '800' },
+  backButton: { minHeight: 44, paddingHorizontal: 15, borderRadius: 13, backgroundColor: '#1e293b', justifyContent: 'center' },
+  backText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  card: {
+    backgroundColor: '#ffffff',
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: '#dde4ee',
+    padding: 20,
+    gap: 14,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#1e88e5', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#ffffff', fontSize: 22, fontWeight: '800' },
   profileInfo: { flex: 1, gap: 2 },
-  usernameText: { fontSize: 20, fontWeight: '800', color: '#1f2933' },
-  title: { fontSize: 24, fontWeight: '800', color: '#1f2933' },
-  subtitle: { fontSize: 14, color: '#5b6573' },
-  status: { fontSize: 14, fontWeight: '600', color: '#2b8a3e' },
-  input: { borderWidth: 1, borderColor: '#cbd2d9', borderRadius: 10, padding: 12, fontSize: 16, color: '#1f2933' },
-  error: { color: '#d32f2f', fontSize: 14, fontWeight: '600' },
+  usernameText: { fontSize: 20, fontWeight: '800', color: '#0f172a' },
+  title: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
+  subtitle: { fontSize: 14, color: '#64748b' },
+  fieldGroup: { gap: 6 },
+  fieldLabel: { fontSize: 13, fontWeight: '700', color: '#334155', marginLeft: 2 },
+  input: {
+    borderWidth: 1.5,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: '#0f172a',
+  },
+  statusBox: { backgroundColor: '#ecfdf5', borderWidth: 1, borderColor: '#a7f3d0', borderRadius: 12, padding: 10 },
+  status: { fontSize: 14, fontWeight: '700', color: '#15803d', textAlign: 'center' },
+  errorBox: { backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', borderRadius: 12, padding: 10 },
+  error: { color: '#b91c1c', fontSize: 14, fontWeight: '600', textAlign: 'center' },
   primaryButton: {
     backgroundColor: '#1e88e5',
-    borderRadius: 12,
-    minHeight: 46,
+    borderRadius: 14,
+    minHeight: 48,
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryButtonText: { color: '#ffffff', fontWeight: '700', fontSize: 16 },
   secondaryButton: {
-    backgroundColor: '#1f2933',
-    borderRadius: 12,
-    minHeight: 46,
+    backgroundColor: '#1e293b',
+    borderRadius: 14,
+    minHeight: 48,
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryButtonText: { color: '#ffffff', fontWeight: '700', fontSize: 16 },
+  disabledButton: { opacity: 0.5 },
   linkButton: { alignItems: 'center', padding: 8 },
-  linkText: { color: '#1e88e5', fontWeight: '600' },
+  linkText: { color: '#1e88e5', fontWeight: '700', fontSize: 15 },
 });

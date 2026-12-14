@@ -50,18 +50,18 @@ export const OfferControls = ({
 
 const styles = StyleSheet.create({
   column: { alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
   badge: {
     width: 104,
     height: 104,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 2,
-    borderColor: '#c5cad3',
-    backgroundColor: '#ffffff',
+    borderColor: '#cbd5e1',
+    backgroundColor: '#f8fafc',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dragging: { opacity: 0.35, borderStyle: 'dashed' },
-  caption: { fontSize: 16, color: '#3e4651', flexShrink: 1 },
+  dragging: { opacity: 0.3, borderStyle: 'dashed' },
+  caption: { fontSize: 14, fontWeight: '600', color: '#475569', flexShrink: 1 },
   rules: { fontSize: 13, lineHeight: 18, color: '#5b6573', textAlign: 'center' },
 });

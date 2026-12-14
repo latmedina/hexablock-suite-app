@@ -8,6 +8,7 @@ import {
   type ControlsView,
   type IInputAdapter,
   type InputResult,
+  type ObjectiveView,
   type PlacementPreview,
   type PlayerIntent,
 } from './InputAdapter';
@@ -34,6 +35,16 @@ export class FitInputAdapter implements IInputAdapter {
               })),
             ),
       ),
+    };
+  }
+
+  objective(state: unknown): ObjectiveView {
+    const fit = state as FitState;
+    const placed = fit.pieces.filter(piece => fit.placements[piece.id] !== undefined).length;
+    return {
+      labelKey: 'game.objectivePieces',
+      current: placed,
+      target: fit.pieces.length,
     };
   }
 

@@ -109,6 +109,7 @@ export const LeaderboardScreen = ({
               onChangeLevel(text.trim().length > 0 ? text.trim() : undefined)
             }
             placeholder={t('leaderboard.levelFilterPlaceholder')}
+            placeholderTextColor="#7b8794"
             autoCapitalize="none"
             autoCorrect={false}
           />
@@ -143,6 +144,7 @@ export const LeaderboardScreen = ({
 
     {!loading && entries.length === 0 ? (
       <View style={styles.emptyCard}>
+        <Text style={styles.emptyIcon}>🏆</Text>
         <Text testID="leaderboard-empty" style={styles.empty}>
           {t('leaderboard.empty')}
         </Text>
@@ -200,52 +202,66 @@ export const LeaderboardScreen = ({
 );
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 14, backgroundColor: '#f4f6fa' },
+  container: { flexGrow: 1, padding: 20, gap: 14, backgroundColor: '#eef2f7' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  backButton: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1f2933', justifyContent: 'center' },
-  backText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  title: { fontSize: 26, fontWeight: '800', color: '#1f2933' },
+  backButton: { minHeight: 44, paddingHorizontal: 15, borderRadius: 13, backgroundColor: '#1e293b', justifyContent: 'center' },
+  backText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  title: { fontSize: 25, fontWeight: '800', color: '#0f172a' },
   tabsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   tab: {
     width: '48.5%',
-    minHeight: 44,
-    borderWidth: 2,
-    borderColor: '#dce2ec',
+    minHeight: 46,
+    borderWidth: 1.5,
+    borderColor: '#dde4ee',
     backgroundColor: '#ffffff',
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   activeTab: { backgroundColor: '#1e88e5', borderColor: '#1e88e5' },
-  tabText: { color: '#1f2933', fontWeight: '700', fontSize: 15 },
+  tabText: { color: '#1e293b', fontWeight: '700', fontSize: 15 },
   activeTabText: { color: '#ffffff', fontWeight: '800', fontSize: 15 },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   input: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 46,
     borderWidth: 1.5,
-    borderColor: '#cbd2d9',
+    borderColor: '#cbd5e1',
     backgroundColor: '#ffffff',
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     fontSize: 14,
-    color: '#1f2933',
+    color: '#0f172a',
   },
   refreshButton: {
-    minHeight: 44,
+    minHeight: 46,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: '#1f2933',
+    backgroundColor: '#1e293b',
     alignItems: 'center',
     justifyContent: 'center',
   },
   refreshDisabled: { opacity: 0.45 },
   refreshText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
-  errorBox: { backgroundColor: '#fff5f5', borderWidth: 1, borderColor: '#ffc9c9', borderRadius: 12, padding: 12 },
-  error: { color: '#c92a2a', fontWeight: '600', textAlign: 'center' },
-  emptyCard: { backgroundColor: '#ffffff', borderRadius: 16, borderWidth: 1.5, borderColor: '#e1e5ec', padding: 24 },
-  empty: { color: '#616e7c', textAlign: 'center', fontSize: 15 },
+  errorBox: { backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', borderRadius: 12, padding: 12 },
+  error: { color: '#b91c1c', fontWeight: '600', textAlign: 'center' },
+  emptyCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#dde4ee',
+    padding: 28,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyIcon: { fontSize: 34 },
+  empty: { color: '#64748b', textAlign: 'center', fontSize: 15, fontWeight: '600' },
   list: { gap: 10 },
   row: {
     flexDirection: 'row',

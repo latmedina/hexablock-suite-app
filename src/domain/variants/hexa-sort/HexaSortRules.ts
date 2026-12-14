@@ -30,6 +30,7 @@ import {
   type HexaSortMove,
   type HexaSortSpec,
   type HexaSortState,
+  type SortCascadeStep,
 } from './HexaSortTypes';
 import { drawRandomStack } from './StackTraySource';
 
@@ -116,6 +117,7 @@ export class HexaSortRules
       targetGoals: this.spec.goals,
       lastPlaced: null,
       rngState: rng.snapshot(),
+      lastSteps: [],
     };
   }
 
@@ -142,6 +144,7 @@ export class HexaSortRules
       offered: nextOffered,
       lastPlaced: move.at,
       rngState: rng.snapshot(),
+      lastSteps: [{ kind: 'place', at: move.at, stack: state.offered }],
     };
   }
 
@@ -153,6 +156,7 @@ export class HexaSortRules
     let board = state.board;
     let goals = state.goals;
     const events: GameEvent[] = [];
+    const steps: SortCascadeStep[] = [...(state.lastSteps ?? [])];
 
     const queue: HexCoord[] = [];
     const queued = new Set<string>();
@@ -172,6 +176,7 @@ export class HexaSortRules
       const { color, run, remaining } = splitTopRun(stack);
       board = board.with(coord, remaining);
       goals += 1;
+      steps.push({ kind: 'clear', at: coord, color, count: run.length, goalsAfter: goals });
       events.push({ type: 'StackCleared', color, size: run.length });
       if (remaining !== undefined) {
         enqueue(coord);
@@ -214,6 +219,7 @@ export class HexaSortRules
         const { color, run, remaining } = splitTopRun(srcStack);
         const updatedDest = appendRun(destStack, run);
         board = board.with(srcCoord, remaining).with(destCoord, updatedDest);
+        steps.push({ kind: 'transfer', from: srcCoord, to: destCoord, color, count: run.length });
         events.push({ type: 'StackMerged', color, size: run.length });
 
         if (remaining !== undefined) {
@@ -233,6 +239,7 @@ export class HexaSortRules
         board,
         goals,
         lastPlaced: null,
+        lastSteps: steps,
       },
       events,
     };
