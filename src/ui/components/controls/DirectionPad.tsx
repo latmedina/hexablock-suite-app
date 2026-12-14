@@ -28,7 +28,16 @@ export const DirectionPad = ({ directions, onDirection, label }: DirectionPadPro
 );
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 220, alignSelf: 'center' },
-  button: { width: 100, height: 48, borderRadius: 12, backgroundColor: '#e8ebf0', alignItems: 'center', justifyContent: 'center' },
-  arrow: { fontSize: 24, color: '#1f2933' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 224, alignSelf: 'center' },
+  button: {
+    width: 102,
+    height: 46,
+    borderRadius: 13,
+    backgroundColor: '#f1f5f9',
+    borderWidth: 1.5,
+    borderColor: '#cbd5e1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrow: { fontSize: 23, color: '#0f172a', fontWeight: '700' },
 });

@@ -83,6 +83,37 @@ export const screenPointToHex = (
   return pixelToHex({ x: svgX, y: svgY }, cellSize);
 };
 
+export interface ScreenHexPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly radiusPx: number;
+}
+
+/**
+ * Exact inverse of `screenPointToHex`: projects an axial hex center into container-local pixels,
+ * matching `BoardRenderer`'s `preserveAspectRatio="xMidYMid meet"` letterboxing.
+ */
+export const hexToScreenPoint = (
+  coord: HexCoord,
+  container: ContainerSize,
+  bounds: Bounds,
+  cellSize: number,
+): ScreenHexPoint | null => {
+  if (container.width <= 0 || container.height <= 0 || bounds.width <= 0 || bounds.height <= 0) {
+    return null;
+  }
+  const scale = Math.min(container.width / bounds.width, container.height / bounds.height);
+  if (scale <= 0) return null;
+  const offsetX = (container.width - bounds.width * scale) / 2;
+  const offsetY = (container.height - bounds.height * scale) / 2;
+  const svgPoint = hexToPixel(coord, cellSize);
+  return {
+    x: offsetX + (svgPoint.x - bounds.minX) * scale,
+    y: offsetY + (svgPoint.y - bounds.minY) * scale,
+    radiusPx: cellSize * scale,
+  };
+};
+
 /**
  * Maps a touch swipe vector `(dx, dy)` in screen coordinates (+x right, +y down)
  * to the nearest of the six pointy-top hex directions, or null if shorter than `minDistance`.

@@ -75,7 +75,7 @@ describe('SortLevelBuilder and 10 Hexa Sort levels (LEVEL-02 / #50)', () => {
       'red',
       'red',
     ]);
-    expect(state.targetGoals).toBe(3);
+    expect(state.targetGoals).toBe(5);
     expect(state.goals).toBe(0);
     expect(state.outcome).toBe('playing');
     expect(state.offered.length).toBeGreaterThanOrEqual(2);
@@ -108,9 +108,10 @@ describe('SortLevelBuilder and 10 Hexa Sort levels (LEVEL-02 / #50)', () => {
 
     expect(specs[0]!.colors.length).toBe(2);
     expect(specs[0]!.blocked.length).toBe(0);
+    expect(specs[0]!.goals).toBe(3);
     expect(specs[9]!.colors.length).toBe(6);
     expect(specs[9]!.blocked.length).toBe(4);
-    expect(specs[9]!.goals).toBe(6);
+    expect(specs[9]!.goals).toBe(10);
   });
 
   it('should_reject_level_when_initial_stack_overlaps_blocked_cell_or_uses_unknown_colour', () => {
@@ -240,17 +241,27 @@ describe('SortLevelBuilder and 10 Hexa Sort levels (LEVEL-02 / #50)', () => {
   it('should_reach_victory_with_fixed_seed_when_replaying_sort_01', () => {
     // Arrange & Act & Assert
     replayAndAssertVictory('sort-01', [
+      { q: 0, r: 1 },
+      { q: 0, r: 0 },
+      { q: -1, r: 1 },
+      { q: -2, r: 1 },
+      { q: 0, r: 0 },
       { q: 0, r: 0 },
       { q: -2, r: 0 },
+      { q: 0, r: 0 },
     ]);
   });
 
   it('should_reach_victory_with_fixed_seed_when_replaying_sort_02', () => {
     // Arrange & Act & Assert
     replayAndAssertVictory('sort-02', [
+      { q: 0, r: 0 },
+      { q: 0, r: 1 },
       { q: -1, r: 1 },
       { q: 0, r: 0 },
-      { q: -2, r: 0 },
+      { q: -1, r: 1 },
+      { q: 0, r: 1 },
+      { q: -1, r: 1 },
     ]);
   });
 
@@ -259,9 +270,14 @@ describe('SortLevelBuilder and 10 Hexa Sort levels (LEVEL-02 / #50)', () => {
     replayAndAssertVictory('sort-03', [
       { q: 0, r: -1 },
       { q: -2, r: 0 },
-      { q: -1, r: -1 },
+      { q: 0, r: -2 },
       { q: -2, r: 1 },
       { q: -2, r: 2 },
+      { q: -1, r: 2 },
+      { q: -1, r: 1 },
+      { q: -1, r: 1 },
+      { q: 0, r: 2 },
+      { q: 0, r: 0 },
       { q: -1, r: 1 },
     ]);
   });
@@ -270,26 +286,37 @@ describe('SortLevelBuilder and 10 Hexa Sort levels (LEVEL-02 / #50)', () => {
     // Arrange & Act & Assert
     replayAndAssertVictory('sort-04', [
       { q: -2, r: 1 },
+      { q: 1, r: 1 },
+      { q: -1, r: -1 },
+      { q: -1, r: 0 },
+      { q: 1, r: -1 },
+      { q: 1, r: 1 },
       { q: 0, r: 1 },
       { q: -1, r: 0 },
-      { q: 0, r: 1 },
-      { q: 1, r: -1 },
-      { q: 1, r: -1 },
-      { q: -1, r: 2 },
+      { q: -2, r: 0 },
       { q: -2, r: 2 },
+      { q: -2, r: 1 },
+      { q: -1, r: -1 },
+      { q: -1, r: 0 },
+      { q: -2, r: 2 },
+      { q: -1, r: -1 },
     ]);
   });
 
   it('should_reach_victory_with_fixed_seed_when_replaying_sort_05', () => {
     // Arrange & Act & Assert
     replayAndAssertVictory('sort-05', [
-      { q: 0, r: 0 },
-      { q: 1, r: -1 },
+      { q: 2, r: -2 },
+      { q: 0, r: -2 },
       { q: -2, r: 2 },
       { q: -2, r: 1 },
-      { q: -1, r: 1 },
-      { q: 0, r: -2 },
-      { q: -1, r: -1 },
+      { q: 2, r: -1 },
+      { q: 1, r: 1 },
+      { q: 0, r: 1 },
+      { q: -2, r: 2 },
+      { q: 0, r: 1 },
+      { q: 1, r: -1 },
+      { q: -2, r: 2 },
     ]);
   });
 
@@ -300,77 +327,113 @@ describe('SortLevelBuilder and 10 Hexa Sort levels (LEVEL-02 / #50)', () => {
       { q: 1, r: -1 },
       { q: -2, r: 0 },
       { q: 0, r: 0 },
-      { q: -1, r: 1 },
-      { q: 0, r: -2 },
+      { q: -2, r: 2 },
+      { q: 0, r: 2 },
       { q: 0, r: 0 },
-      { q: -2, r: 0 },
+      { q: 0, r: -2 },
       { q: -1, r: 1 },
       { q: -1, r: -1 },
       { q: 0, r: -2 },
+      { q: -2, r: 0 },
+      { q: 0, r: -2 },
+      { q: 2, r: -2 },
+      { q: -2, r: 1 },
+      { q: -2, r: 2 },
       { q: -1, r: 0 },
+      { q: -2, r: 1 },
     ]);
   });
 
   it('should_reach_victory_with_fixed_seed_when_replaying_sort_07', () => {
     // Arrange & Act & Assert
     replayAndAssertVictory('sort-07', [
-      { q: -2, r: 0 },
       { q: 2, r: 0 },
+      { q: 2, r: -2 },
       { q: 0, r: 0 },
       { q: -1, r: -1 },
+      { q: 1, r: 1 },
+      { q: -2, r: 0 },
+      { q: -2, r: 2 },
+      { q: 1, r: 1 },
+      { q: -1, r: 2 },
+      { q: -1, r: 2 },
+      { q: -2, r: 2 },
+      { q: -1, r: -1 },
+      { q: 2, r: -2 },
+      { q: -2, r: 1 },
+      { q: -1, r: -1 },
       { q: 1, r: 0 },
-      { q: -2, r: 0 },
-      { q: -2, r: 0 },
-      { q: -2, r: 0 },
-      { q: -2, r: 2 },
-      { q: -2, r: 2 },
-      { q: -2, r: 0 },
-      { q: 0, r: -2 },
       { q: -2, r: 1 },
-      { q: -2, r: 1 },
+      { q: -2, r: 2 },
+      { q: 0, r: 2 },
+      { q: 0, r: 0 },
+      { q: -1, r: 2 },
+      { q: -1, r: 1 },
+      { q: -1, r: -1 },
     ]);
   });
 
   it('should_reach_victory_with_fixed_seed_when_replaying_sort_08', () => {
     // Arrange & Act & Assert
     replayAndAssertVictory('sort-08', [
-      { q: -1, r: 1 },
+      { q: -1, r: 2 },
       { q: -2, r: 0 },
+      { q: -2, r: 2 },
       { q: -2, r: 0 },
       { q: -1, r: -1 },
-      { q: -1, r: 1 },
       { q: 0, r: -2 },
+      { q: 2, r: -2 },
       { q: -1, r: 0 },
-      { q: -2, r: 2 },
       { q: 0, r: -2 },
       { q: 1, r: -1 },
-      { q: -1, r: 2 },
+      { q: -1, r: -1 },
+      { q: 1, r: -1 },
+      { q: 2, r: 0 },
+      { q: 1, r: -1 },
+      { q: 0, r: -1 },
+      { q: 1, r: 1 },
+      { q: 2, r: -2 },
+      { q: 1, r: -1 },
+      { q: 2, r: 0 },
+      { q: -1, r: -1 },
       { q: 0, r: -2 },
-      { q: 0, r: 1 },
-      { q: 1, r: -2 },
-      { q: -1, r: 1 },
+      { q: -2, r: 0 },
     ]);
   });
 
   it('should_reach_victory_with_fixed_seed_when_replaying_sort_09', () => {
     // Arrange & Act & Assert
     replayAndAssertVictory('sort-09', [
-      { q: -1, r: 2 },
+      { q: 1, r: 1 },
+      { q: 0, r: 0 },
+      { q: 2, r: -1 },
       { q: 0, r: 0 },
       { q: 0, r: 0 },
-      { q: 0, r: 0 },
-      { q: 0, r: 0 },
-      { q: 1, r: -2 },
-      { q: -2, r: 1 },
       { q: 1, r: -1 },
-      { q: -2, r: 2 },
-      { q: -1, r: 2 },
-      { q: 0, r: 1 },
-      { q: -2, r: 0 },
-      { q: -1, r: -1 },
       { q: 0, r: 0 },
-      { q: -1, r: -1 },
       { q: 0, r: -1 },
+      { q: -1, r: -1 },
+      { q: 1, r: 1 },
+      { q: 0, r: 1 },
+      { q: -2, r: 1 },
+      { q: -2, r: 0 },
+      { q: 2, r: -1 },
+      { q: 2, r: 0 },
+      { q: -2, r: 2 },
+      { q: 1, r: -2 },
+      { q: -1, r: 2 },
+      { q: 2, r: -1 },
+      { q: -2, r: 1 },
+      { q: 1, r: -2 },
+      { q: 2, r: 0 },
+      { q: 1, r: -2 },
+      { q: -1, r: 2 },
+      { q: -1, r: 1 },
+      { q: 1, r: 1 },
+      { q: 1, r: -2 },
+      { q: -2, r: 2 },
+      { q: 2, r: -2 },
+      { q: 2, r: 0 },
     ]);
   });
 
@@ -380,18 +443,25 @@ describe('SortLevelBuilder and 10 Hexa Sort levels (LEVEL-02 / #50)', () => {
       { q: 1, r: 1 },
       { q: 0, r: -2 },
       { q: 1, r: -2 },
+      { q: -1, r: 2 },
+      { q: 2, r: 0 },
+      { q: 2, r: -1 },
+      { q: -2, r: 1 },
+      { q: -1, r: -1 },
       { q: -2, r: 0 },
       { q: 2, r: 0 },
       { q: -2, r: 1 },
-      { q: -1, r: 2 },
+      { q: 1, r: 0 },
+      { q: 1, r: 0 },
       { q: -1, r: -1 },
-      { q: -2, r: 0 },
+      { q: 1, r: 0 },
+      { q: 0, r: -1 },
+      { q: 1, r: -1 },
       { q: 2, r: -1 },
-      { q: -1, r: 2 },
-      { q: 1, r: 0 },
-      { q: 1, r: 0 },
+      { q: 0, r: -2 },
+      { q: 1, r: -2 },
+      { q: 0, r: -2 },
       { q: -1, r: -1 },
-      { q: -1, r: 2 },
     ]);
   });
 });

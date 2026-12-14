@@ -2,6 +2,7 @@ import type { GameId } from '../../domain/IVariantFactory';
 import type { HexCoord, HexDirection } from '../../domain/geometry/HexCoord';
 import { CustomShape } from '../../domain/board/CustomShape';
 import type { BoardViewModel, CellVisual } from '../presenters/CellVisual';
+import type { BoardPlaybackStep } from '../viewmodels/BoardTransition';
 
 /**
  * A small board drawn outside the main board: a tray piece or the offered stack. It is a full
@@ -31,7 +32,12 @@ export type ControlsView =
       /** Shows a rotate button for the selected item. */
       readonly rotatable?: boolean;
     }
-  | { readonly kind: 'offer'; readonly item: MiniBoardView }
+  | {
+      readonly kind: 'offer';
+      readonly item: MiniBoardView;
+      /** i18n key of a one-line rules reminder shown under the offered item. */
+      readonly rulesKey?: string;
+    }
   | { readonly kind: 'directions'; readonly directions: readonly HexDirection[] };
 
 /** Live placement preview over the board while dragging a piece or stack. */
@@ -59,14 +65,24 @@ export type InputResult =
   | { readonly kind: 'hint'; readonly key: string }
   | { readonly kind: 'ignore' };
 
+/** Optional level goal / progress indicator rendered generically in the game HUD. */
+export interface ObjectiveView {
+  readonly labelKey: string;
+  readonly current: number;
+  readonly target: number;
+}
+
 /**
  * Strategy, one per game (UI-03 / UI-04): turns intents into the variant's move type, computes
- * live drag placement previews, and describes its controls. Registered by game id in src/main/variants.ts.
+ * live drag placement previews, optional objective counters, optional step-by-step playback
+ * choreography, and describes its controls. Registered by game id in src/main/variants.ts.
  */
 export interface IInputAdapter {
   controls(state: unknown, selected: number | null): ControlsView;
   interpret(state: unknown, selected: number | null, intent: PlayerIntent): InputResult;
   preview?(state: unknown, selected: number | null, anchor: HexCoord): PlacementPreview | null;
+  objective?(state: unknown): ObjectiveView | null;
+  playback?(prevState: unknown, nextState: unknown): readonly BoardPlaybackStep[];
 }
 
 export class InputAdapterRegistry {

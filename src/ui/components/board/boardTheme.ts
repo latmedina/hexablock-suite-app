@@ -6,6 +6,8 @@ import type { CellEmphasis, ColorToken } from '../../../adapters/presenters/Cell
  */
 export interface BoardTheme {
   readonly emptyFill: string;
+  /** Lighter inner hex of an empty cell, so it reads as a slot sunk into the board. */
+  readonly wellFill: string;
   readonly stroke: string;
   readonly label: string;
   /** Colour for a token that is not in `colors`. */
@@ -25,7 +27,8 @@ const PIECE_COLORS: readonly string[] = [
 ];
 
 export const defaultBoardTheme: BoardTheme = {
-  emptyFill: '#d9dde3',
+  emptyFill: '#c9ced6',
+  wellFill: '#e4e7ec',
   stroke: '#8a919c',
   label: '#1f2933',
   fallback: '#9aa5b1',

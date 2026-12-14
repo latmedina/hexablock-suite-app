@@ -67,6 +67,7 @@ export const SettingsScreen = ({
             value={draftUrl}
             onChangeText={setDraftUrl}
             placeholder={t('settings.apiUrlPlaceholder')}
+            placeholderTextColor="#7b8794"
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -93,20 +94,43 @@ export const SettingsScreen = ({
 };
 
 const styles = StyleSheet.create({
-  screen: { padding: 20, gap: 16, backgroundColor: '#f4f6fa', flexGrow: 1 },
+  screen: { padding: 20, gap: 16, backgroundColor: '#eef2f7', flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  back: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1f2933', justifyContent: 'center' },
-  backText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  title: { fontSize: 26, fontWeight: '800', color: '#1f2933' },
-  card: { borderRadius: 18, backgroundColor: '#ffffff', borderWidth: 2, borderColor: '#e1e5ec', paddingHorizontal: 16 },
-  apiCard: { borderRadius: 18, backgroundColor: '#ffffff', borderWidth: 2, borderColor: '#e1e5ec', padding: 16, gap: 10 },
-  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottomWidth: 1, borderBottomColor: '#eef0f4' },
-  label: { fontSize: 17, color: '#1f2933', flexShrink: 1 },
-  language: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 2, borderColor: '#c5cad3', justifyContent: 'center' },
-  languageText: { fontSize: 15, fontWeight: '600', color: '#1f2933' },
-  input: { borderWidth: 1, borderColor: '#cbd2d9', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: '#1f2933' },
+  back: { minHeight: 44, paddingHorizontal: 15, borderRadius: 13, backgroundColor: '#1e293b', justifyContent: 'center' },
+  backText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  title: { fontSize: 25, fontWeight: '800', color: '#0f172a' },
+  card: {
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
+    borderColor: '#dde4ee',
+    paddingHorizontal: 18,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  apiCard: {
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
+    borderColor: '#dde4ee',
+    padding: 18,
+    gap: 10,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottomWidth: 1, borderBottomColor: '#eef2f7' },
+  label: { fontSize: 16, fontWeight: '600', color: '#0f172a', flexShrink: 1 },
+  language: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: '#cbd5e1', backgroundColor: '#f8fafc', justifyContent: 'center' },
+  languageText: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
+  input: { borderWidth: 1.5, borderColor: '#cbd5e1', backgroundColor: '#f8fafc', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15, color: '#0f172a' },
   apiFooter: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  saveButton: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#1f2933', justifyContent: 'center' },
-  saveText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
-  savedHint: { fontSize: 14, fontWeight: '600', color: '#2b8a3e' },
+  saveButton: { minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: '#1e88e5', justifyContent: 'center' },
+  saveText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  savedHint: { fontSize: 14, fontWeight: '700', color: '#15803d' },
 });

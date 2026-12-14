@@ -91,6 +91,7 @@ describe('SortInputAdapter', () => {
     if (controls.kind !== 'offer') throw new Error('Sort shows the offered stack');
     expect(controls.item.cells).toEqual([{ coord: { q: 0, r: 0 }, visual: { kind: 'stack', layers: ['red', 'red', 'blue'], label: '1' } }]);
     expect(controls.item.shape.contains({ q: 0, r: 0 })).toBe(true);
+    expect(controls.rulesKey).toBe('rules.hexa-sort');
   });
 
   it('should_place_the_offered_stack_when_a_cell_is_pressed', () => {

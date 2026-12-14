@@ -22,6 +22,23 @@ export interface HexaSortMove {
   readonly at: HexCoord;
 }
 
+export type SortCascadeStep =
+  | { readonly kind: 'place'; readonly at: HexCoord; readonly stack: ColorStack }
+  | {
+      readonly kind: 'transfer';
+      readonly from: HexCoord;
+      readonly to: HexCoord;
+      readonly color: Color;
+      readonly count: number;
+    }
+  | {
+      readonly kind: 'clear';
+      readonly at: HexCoord;
+      readonly color: Color;
+      readonly count: number;
+      readonly goalsAfter: number;
+    };
+
 /**
  * Plain immutable state for Hexa Sort (extends GameState<ColorStack>).
  * Randomness lives in `rngState` so the engine remains pure and deterministic.
@@ -37,6 +54,8 @@ export interface HexaSortState extends GameState<ColorStack> {
   readonly lastPlaced: HexCoord | null;
   /** Snapshot of SeededRandom state after drawing `offered`. */
   readonly rngState: number;
+  /** Ordered atomic steps from the most recent turn (placement, transfers, clears) for UI playback. */
+  readonly lastSteps?: readonly SortCascadeStep[];
 }
 
 export const DEFAULT_SORT_RADIUS = 2;
