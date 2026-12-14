@@ -76,4 +76,27 @@ describe('Account and Leaderboard screens (SYNC-01 / #52)', () => {
     expect(onSelectGame).toHaveBeenCalledWith('hexa-lines');
     expect(onChangeLevel).toHaveBeenCalledWith('sort-02');
   });
+
+  it('should_show_server_wakeup_hint_when_account_or_leaderboard_is_loading', async () => {
+    // Arrange & Act
+    await render(<LoginScreen t={identityT} onSubmit={jest.fn()} loading />);
+
+    // Assert
+    expect(screen.getByTestId('auth-loading-hint').props.children).toBe('api.wakingServer');
+
+    // Act
+    await render(
+      <LeaderboardScreen
+        t={identityT}
+        games={[{ gameId: 'hexa-lines', labelKey: 'game.hexa-lines' }]}
+        selectedGameId="hexa-lines"
+        entries={[]}
+        loading
+        onSelectGame={jest.fn()}
+      />,
+    );
+
+    // Assert
+    expect(screen.getByTestId('leaderboard-loading-hint').props.children).toBe('api.wakingServer');
+  });
 });

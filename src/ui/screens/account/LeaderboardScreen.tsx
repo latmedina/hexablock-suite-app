@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TranslateFn } from './LoginScreen';
 
 export interface LeaderboardGameOption {
@@ -129,9 +129,15 @@ export const LeaderboardScreen = ({
     )}
 
     {loading && (
-      <Text testID="leaderboard-loading" style={styles.empty}>
-        {t('leaderboard.loading')}
-      </Text>
+      <View style={styles.loadingCard}>
+        <ActivityIndicator size="small" color="#1e88e5" />
+        <Text testID="leaderboard-loading" style={styles.loadingTitle}>
+          {t('leaderboard.loading')}
+        </Text>
+        <Text testID="leaderboard-loading-hint" style={styles.loadingHint}>
+          {t('api.wakingServer')}
+        </Text>
+      </View>
     )}
 
     {errorKey !== undefined && (
@@ -251,6 +257,17 @@ const styles = StyleSheet.create({
   refreshText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
   errorBox: { backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', borderRadius: 12, padding: 12 },
   error: { color: '#b91c1c', fontWeight: '600', textAlign: 'center' },
+  loadingCard: {
+    backgroundColor: '#eff6ff',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#bfdbfe',
+    padding: 16,
+    alignItems: 'center',
+    gap: 6,
+  },
+  loadingTitle: { color: '#1d4ed8', fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  loadingHint: { color: '#3b82f6', fontSize: 13, fontWeight: '500', textAlign: 'center' },
   emptyCard: {
     backgroundColor: '#ffffff',
     borderRadius: 20,
