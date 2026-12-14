@@ -17,7 +17,11 @@ export class SortInputAdapter implements IInputAdapter {
 
   controls(state: unknown): ControlsView {
     const { offered } = state as HexaSortState;
-    return { kind: 'offer', item: miniBoard([{ coord: { q: 0, r: 0 }, visual: this.cells.present(offered) }]) };
+    return {
+      kind: 'offer',
+      item: miniBoard([{ coord: { q: 0, r: 0 }, visual: this.cells.present(offered) }]),
+      rulesKey: 'rules.hexa-sort',
+    };
   }
 
   preview(state: unknown, _selected: number | null, anchor: HexCoord): PlacementPreview | null {

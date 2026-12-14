@@ -1,13 +1,14 @@
 import { memo } from 'react';
-import { G, Polygon, Text as SvgText } from 'react-native-svg';
+import { Circle, G, Polygon, Text as SvgText } from 'react-native-svg';
 import type { CellVisual } from '../../../adapters/presenters/CellVisual';
 import type { HexCoord } from '../../../domain/geometry/HexCoord';
 import { toKey } from '../../../domain/geometry/HexCoord';
 import { type BoardTheme, resolveColor } from './boardTheme';
 import { hexCorners, type Point } from './hexLayout';
+import { layoutStack, MAX_VISIBLE_TILES, shade } from './stackLayout';
 
 /** The renderer draws only the top layers of a high stack, so the stack stays inside its cell. */
-export const MAX_VISIBLE_LAYERS = 6;
+export const MAX_VISIBLE_LAYERS = MAX_VISIBLE_TILES;
 
 interface HexCellProps {
   readonly coord: HexCoord;
@@ -27,8 +28,8 @@ const HexCellView = ({ coord, visual, center, size, theme, onPress }: HexCellPro
   const isPreview = emphasis === 'preview';
   const isInvalid = emphasis === 'invalid';
   const fill = visual.kind === 'fill' ? resolveColor(theme, visual.color) : theme.emptyFill;
-  const layers = visual.kind === 'stack' ? visual.layers.slice(-MAX_VISIBLE_LAYERS) : [];
-  const layerStep = size * 0.12;
+  const stack = visual.kind === 'stack' ? visual.layers : [];
+  const tower = stack.length > 0 ? layoutStack(center, size, stack.length) : undefined;
   const label = visual.kind === 'empty' ? undefined : visual.label;
   const outerPoints = toPoints(hexCorners(center, size * 0.95));
 
@@ -42,17 +43,15 @@ const HexCellView = ({ coord, visual, center, size, theme, onPress }: HexCellPro
         stroke={emphasis ? theme.emphasis[emphasis] : theme.stroke}
         strokeWidth={isPreview || isInvalid ? size * 0.15 : emphasis ? size * 0.12 : size * 0.04}
       />
-      {layers.map((token, i) => (
-        <Polygon
-          key={i}
-          testID={`hex-layer-${key}-${i}`}
-          points={toPoints(hexCorners({ x: center.x, y: center.y + layerStep * (layers.length / 2 - i) }, size * 0.6))}
-          fill={resolveColor(theme, token)}
-          fillOpacity={isPreview ? 0.78 : 1}
-          stroke={isPreview ? theme.emphasis.preview : theme.stroke}
-          strokeWidth={size * 0.03}
-        />
-      ))}
+      {tower?.tiles.map((tile, i) => {
+        const colour = resolveColor(theme, stack[tile.index] ?? '');
+        return (
+          <G key={tile.index} opacity={isPreview ? 0.8 : 1}>
+            <Polygon testID={`hex-side-${key}-${i}`} points={toPoints(tile.side)} fill={shade(colour)} stroke={theme.stroke} strokeWidth={size * 0.02} />
+            <Polygon testID={`hex-layer-${key}-${i}`} points={toPoints(tile.face)} fill={colour} stroke={isPreview ? theme.emphasis.preview : theme.stroke} strokeWidth={size * 0.025} />
+          </G>
+        );
+      })}
       {isInvalid && (
         <Polygon
           testID={`hex-invalid-overlay-${key}`}
@@ -63,7 +62,15 @@ const HexCellView = ({ coord, visual, center, size, theme, onPress }: HexCellPro
           strokeWidth={size * 0.15}
         />
       )}
-      {label !== undefined && (
+      {label !== undefined && tower !== undefined && (
+        <G testID={`hex-badge-${key}`}>
+          <Circle cx={tower.badge.x} cy={tower.badge.y} r={tower.badgeRadius} fill="#ffffff" stroke={resolveColor(theme, stack[stack.length - 1] ?? '')} strokeWidth={size * 0.07} />
+          <SvgText testID={`hex-label-${key}`} x={tower.badge.x} y={tower.badge.y + tower.badgeRadius * 0.42} fontSize={tower.badgeRadius * 1.2} fontWeight="bold" fill={theme.label} textAnchor="middle">
+            {label}
+          </SvgText>
+        </G>
+      )}
+      {label !== undefined && tower === undefined && (
         <SvgText testID={`hex-label-${key}`} x={center.x} y={center.y + size * 0.18} fontSize={size * 0.5} fontWeight="bold" fill={theme.label} textAnchor="middle">
           {label}
         </SvgText>
